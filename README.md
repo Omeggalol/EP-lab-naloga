@@ -22,15 +22,17 @@ Spletna trgovina s kavo za seminarsko nalogo pri predmetu Elektronsko poslovanje
    ```
 
 2. Odprita `http://localhost:8000/`. Uvodna stran deluje samostojno. Za razvoj kataloga namestita še MySQL 8 in omogočita razširitev PHP `pdo_mysql`.
-3. S svojim skrbniškim uporabnikom MySQL uvozita shemo in nato vzorčne podatke:
+3. Če sta bazo `zrno` že ustvarila v Workbenchu, za lokalni Apache na Ubuntuju zaženita v korenu projekta:
 
    ```sh
-   mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS zrno CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-   mysql -u root -p zrno -e "source database/schema.sql"
-   mysql -u root -p zrno -e "source database/seed.sql"
+   bash database/setup.sh --existing --apache
    ```
 
-4. Za povezavo iz PHP nastavita okoljski spremenljivki `ZRNO_DB_USER` in `ZRNO_DB_PASSWORD`. Privzeti naslov je `127.0.0.1:3306`, privzeta baza `zrno`. Po potrebi nastavitve spremenita z `ZRNO_DB_HOST`, `ZRNO_DB_PORT` in `ZRNO_DB_NAME`. Geslo hranita v lokalnem okolju.
+   Skripta vpraša za geslo skrbnika MySQL (privzeto `root`), ustvari račun `zrno_app` in shrani njegovo naključno geslo v lokalno datoteko `web/config/local.php`, ki jo Git prezre. Če ta datoteka ali račun že obstaja, ju skripta ne prepiše. Možnost `--apache` uporabi `setfacl` za dostop uporabnika `www-data`. Za vgrajeni strežnik PHP jo lahko izpustita.
+
+   Pri `--existing` se shema in podatki ne uvozijo. Če je katalog prazen, v Workbenchu izberita privzeto shemo `zrno` in izvedita [seed.sql](database/seed.sql). Samo za povsem novo bazo uporabita `bash database/setup.sh --apache`, ki ustvari tudi shemo in uvozi podatke.
+
+4. Povezavo lahko kadar koli preverita z `php database/check.php`. Če uporabljata obstoječ račun MySQL, lahko namesto skripte nastavita `ZRNO_DB_USER` in `ZRNO_DB_PASSWORD`. Privzeti naslov za povezavo prek okolja je `127.0.0.1:3306`, privzeta baza `zrno`. Naslov in ime baze lahko spremenita z `ZRNO_DB_HOST`, `ZRNO_DB_PORT` in `ZRNO_DB_NAME`.
 
 Za Apache uporabita kot `DocumentRoot` samo `web/public`. Pot do projekta, ime gostitelja in poti do potrdil nastavita po primeru v `infra/apache/`.
 

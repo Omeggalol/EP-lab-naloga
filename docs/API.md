@@ -19,7 +19,7 @@ Primer odgovora `GET /api/coffees/1`:
 ```json
 {
   "id": 1,
-  "name": "Brazilija Santos",
+  "name": "illy Classico Espresso",
   "origin": "Brazilija",
   "roast": "srednje",
   "weightGrams": 250,

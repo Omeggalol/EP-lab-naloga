@@ -23,7 +23,7 @@ final class DB
             }
 
             if ($user === false || $user === '' || $password === false) {
-                throw new RuntimeException('Poženi bash database/setup.sh ali nastavi ZRNO_DB_USER in ZRNO_DB_PASSWORD.');
+                throw new RuntimeException('Za obstoječo bazo uporabi bash database/setup.sh --existing ali nastavi ZRNO_DB_USER in ZRNO_DB_PASSWORD.');
             }
 
             self::$connection = new PDO(

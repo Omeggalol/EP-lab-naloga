@@ -35,7 +35,7 @@ check($db->query('SELECT DATABASE()')->fetchColumn() === 'zrno_test', 'Povezava 
 check($db === DB::getInstance(), 'Dva klica DB::getInstance() vrneta isto povezavo.');
 check(count($db->query('SHOW TABLES')->fetchAll()) === 10, 'Shema ima 10 tabel.');
 check($db->query('SELECT COUNT(*) FROM postal_codes')->fetchColumn() === 5, 'Uvoženih je pet pošt.');
-check($db->query('SELECT COUNT(*) FROM coffees WHERE active = 1')->fetchColumn() === 4, 'Na voljo so štiri kave.');
+check($db->query('SELECT COUNT(*) FROM coffees WHERE active = 1')->fetchColumn() === 30, 'Na voljo je 30 aktivnih kav.');
 
 $db->beginTransaction();
 try {
@@ -58,7 +58,7 @@ try {
     expectError(1452, $address, [$second, '9999'], 'Poštna številka mora obstajati v šifrantu.');
     $address->execute([$second, '2000']);
 
-    $coffee = $db->query("SELECT id, name, price_eur FROM coffees WHERE slug = 'brazilija-santos-250'")->fetch();
+    $coffee = $db->query("SELECT id, name, price_eur FROM coffees WHERE slug = 'illy-classico-espresso-250'")->fetch();
     $item = $db->prepare('INSERT INTO cart_items (customer_id, coffee_id, quantity) VALUES (?, ?, ?)');
     $item->execute([$customer, $coffee['id'], 2]);
     $item->execute([$second, $coffee['id'], 1]);
@@ -76,7 +76,7 @@ try {
     $line = $db->prepare('INSERT INTO order_items (order_id, coffee_id, coffee_name, unit_price_eur, quantity)
                           VALUES (?, ?, ?, ?, ?)');
     $line->execute([$db->lastInsertId(), $coffee['id'], $coffee['name'], $coffee['price_eur'], 2]);
-    $db->exec("UPDATE coffees SET price_eur = 15, active = 0 WHERE slug = 'brazilija-santos-250'");
+    $db->exec("UPDATE coffees SET price_eur = 15, active = 0 WHERE slug = 'illy-classico-espresso-250'");
     $db->prepare("UPDATE customers SET house_number = '4' WHERE user_id = ?")->execute([$customer]);
     $saved = $db->query('SELECT status, delivery_name, delivery_house_number, unit_price_eur * quantity AS total
                          FROM orders JOIN order_items ON orders.id = order_items.order_id')->fetch();
