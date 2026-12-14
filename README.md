@@ -2,7 +2,7 @@
 
 Spletna trgovina s kavo za seminarsko nalogo pri predmetu Elektronsko poslovanje. Spletna in Android aplikacija bosta uporabljali isti katalog, košarico in naročila prek PHP strežnika in baze MySQL.
 
-`main` vsebuje začetno ogrodje z uvodno stranjo in shemo baze. Načrt funkcionalnosti in razdelitev dela sta v [NACRT.md](NACRT.md).
+Trgovina prikazuje aktivne kave iz MySQL. Glej [načrt dela](NACRT.md), [podatkovni model](docs/01-podatkovni-model.md) in [razlago kataloga s primeri za preizkus](docs/02-katalog.md).
 
 | Mapa | Vsebina |
 | --- | --- |
@@ -10,27 +10,28 @@ Spletna trgovina s kavo za seminarsko nalogo pri predmetu Elektronsko poslovanje
 | `database/` | Shema MySQL in vzorčni izdelki |
 | `android/` | Predvideno mesto za Android Studio projekt |
 | `infra/apache/` | Primera nastavitev Apache za HTTP in HTTPS |
-| `docs/` | Osnutek API-ja za spletno in mobilno aplikacijo |
+| `docs/` | Razlaga baze in kataloga ter osnutek API-ja |
 | `report/` | Predloga poročila LaTeX |
 
 ## Lokalni zagon
 
-1. Namestita PHP 8.2 ali novejši. V korenu repozitorija zaženita:
+Potrebujeta PHP 8.2 ali novejši z razširitvijo `pdo_mysql` in MySQL 8. Vse ukaze zaženita v korenu repozitorija. Če že imata delujočo povezavo v `web/config/local.php`, preskočita na drugi korak.
+
+1. Če sta bazo `zrno` že ustvarila v Workbenchu, za lokalni Apache na Ubuntuju uporabita naslednji ukaz.
 
    ```sh
-   php -S localhost:8000 -t web/public
+   bash database/setup.sh --existing --apache
    ```
 
-2. Odprita `http://localhost:8000/`. Uvodna stran deluje samostojno. Za razvoj kataloga namestita še MySQL 8 in omogočita razširitev PHP `pdo_mysql`.
-3. S svojim skrbniškim uporabnikom MySQL uvozita shemo in nato vzorčne podatke:
+   Skripta vpraša za geslo skrbnika MySQL (privzeto `root`), ustvari račun `zrno_app` in shrani njegovo naključno geslo v lokalno datoteko `web/config/local.php`, ki jo Git prezre. Če ta datoteka ali račun že obstaja, ju skripta ne prepiše. Možnost `--apache` uporabi `setfacl` za dostop uporabnika `www-data`. Za vgrajeni strežnik PHP jo lahko izpustita.
 
-   ```sh
-   mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS zrno CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-   mysql -u root -p zrno -e "source database/schema.sql"
-   mysql -u root -p zrno -e "source database/seed.sql"
-   ```
+   Pri `--existing` se shema in podatki ne uvozijo. Samo za povsem novo bazo uporabita `bash database/setup.sh --apache`, ki ustvari shemo in uvozi kave ter poti do slik.
 
-4. Za povezavo iz PHP nastavita okoljski spremenljivki `ZRNO_DB_USER` in `ZRNO_DB_PASSWORD`. Privzeti naslov je `127.0.0.1:3306`, privzeta baza `zrno`. Po potrebi nastavitve spremenita z `ZRNO_DB_HOST`, `ZRNO_DB_PORT` in `ZRNO_DB_NAME`. Geslo hranita v lokalnem okolju.
+2. Preverita povezavo s `php database/check.php`. Če vzorčnih kav še ni, v Workbenchu izberita privzeto shemo `zrno` in izvedita [seed.sql](database/seed.sql). Nato zaženita `php database/seed-images.php`. Če so slike že povezane, bo skripta dodala 0 vrstic.
+
+3. Odprita naslov trgovine v Apacheju ali zaženita `php -S localhost:8000 -t web/public` in odprita [localhost:8000](http://localhost:8000/).
+
+Če uporabljata obstoječ račun MySQL, lahko namesto skripte nastavita `ZRNO_DB_USER` in `ZRNO_DB_PASSWORD`. Privzeti naslov za povezavo prek okolja je `127.0.0.1:3306`, privzeta baza `zrno`. Naslov in ime baze lahko spremenita z `ZRNO_DB_HOST`, `ZRNO_DB_PORT` in `ZRNO_DB_NAME`.
 
 Za Apache uporabita kot `DocumentRoot` samo `web/public`. Pot do projekta, ime gostitelja in poti do potrdil nastavita po primeru v `infra/apache/`.
 

@@ -1,13 +1,16 @@
 CREATE TABLE users (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(254) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NULL,
+    password_hash VARCHAR(255) NOT NULL CHECK (CHAR_LENGTH(TRIM(password_hash)) > 0),
     first_name VARCHAR(80) NOT NULL,
     last_name VARCHAR(80) NOT NULL,
     role ENUM('customer', 'seller', 'admin') NOT NULL,
-    active BOOLEAN NOT NULL DEFAULT TRUE,
+    active BOOLEAN NOT NULL DEFAULT TRUE CHECK (active IN (0, 1)),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
+
+-- Vsi administratorji dobijo isti ključ 1. UNIQUE dovoli več vrednosti NULL.
+CREATE UNIQUE INDEX one_admin ON users ((CASE WHEN role = 'admin' THEN 1 ELSE NULL END));
 
 CREATE TABLE postal_codes (
     code VARCHAR(10) PRIMARY KEY,
@@ -16,7 +19,8 @@ CREATE TABLE postal_codes (
 
 CREATE TABLE customers (
     user_id BIGINT UNSIGNED PRIMARY KEY,
-    street_address VARCHAR(200) NOT NULL,
+    street VARCHAR(180) NOT NULL,
+    house_number VARCHAR(20) NOT NULL,
     postal_code VARCHAR(10) NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
     FOREIGN KEY (postal_code) REFERENCES postal_codes (code)
@@ -39,7 +43,7 @@ CREATE TABLE coffees (
     roast VARCHAR(60) NOT NULL,
     weight_grams SMALLINT UNSIGNED NOT NULL CHECK (weight_grams > 0),
     price_eur DECIMAL(10, 2) NOT NULL CHECK (price_eur >= 0),
-    active BOOLEAN NOT NULL DEFAULT TRUE
+    active BOOLEAN NOT NULL DEFAULT TRUE CHECK (active IN (0, 1))
 ) ENGINE=InnoDB;
 
 CREATE TABLE images (
@@ -70,12 +74,14 @@ CREATE TABLE cart_items (
     FOREIGN KEY (coffee_id) REFERENCES coffees (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- Naslov, ime kave in cena ostanejo takšni, kot so bili ob oddaji naročila.
 CREATE TABLE orders (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     customer_id BIGINT UNSIGNED NOT NULL,
     status ENUM('pending', 'confirmed', 'cancelled', 'reversed') NOT NULL DEFAULT 'pending',
     delivery_name VARCHAR(161) NOT NULL,
-    delivery_address VARCHAR(200) NOT NULL,
+    delivery_street VARCHAR(180) NOT NULL,
+    delivery_house_number VARCHAR(20) NOT NULL,
     delivery_postal_code VARCHAR(10) NOT NULL,
     delivery_city VARCHAR(100) NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
