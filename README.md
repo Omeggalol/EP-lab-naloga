@@ -31,11 +31,38 @@ Potrebujeta PHP 8.2 ali novejši z razširitvijo `pdo_mysql` in MySQL 8. Vse uka
 
 2. Preverita povezavo s `php database/check.php`. Če vzorčnih kav še ni, v Workbenchu izberita privzeto shemo `zrno` in izvedita [seed.sql](database/seed.sql). Nato zaženita `php database/seed-images.php`. Če so slike že povezane, bo skripta dodala 0 vrstic.
 
-3. Za delo z računom stranke odprita trgovino v Apacheju prek HTTPS. Pri lokalnem vzdevku za NetBeans je naslov [https://localhost/netbeans/EP-lab-naloga/web/public/](https://localhost/netbeans/EP-lab-naloga/web/public/). Za ogled javnega kataloga zadošča tudi `php -S localhost:8000 -t web/public` in obisk [localhost:8000](http://localhost:8000/).
+3. Za delo z računom stranke uporabita [Apache za `zrno.local`](#apache-za-zrnolocal). Za ogled javnega kataloga zadošča tudi `php -S localhost:8000 -t web/public` in obisk [localhost:8000](http://localhost:8000/).
 
 Če uporabljata obstoječ račun MySQL, lahko namesto skripte nastavita `ZRNO_DB_USER` in `ZRNO_DB_PASSWORD`. Privzeti naslov za povezavo prek okolja je `127.0.0.1:3306`, privzeta baza `zrno`. Naslov in ime baze lahko spremenita z `ZRNO_DB_HOST`, `ZRNO_DB_PORT` in `ZRNO_DB_NAME`.
 
-Za Apache uporabita kot `DocumentRoot` samo `web/public`. Pot do projekta, ime gostitelja in poti do potrdil nastavita po primeru v `infra/apache/`. Pri preusmeritvi obrazcev s HTTP na HTTPS je privzeti gostitelj `localhost`. Če uporabljata `zrno.local`, v Apachejev blok `<VirtualHost *:80>` dodajta `SetEnv ZRNO_HTTPS_HOST zrno.local`.
+## Apache za `zrno.local`
+
+1. Na Ubuntuju v `/etc/hosts` dodajta `127.0.0.1 zrno.local`. Apache mora imeti omogočeno obdelavo PHP in dostop do projekta. Njegov `DocumentRoot` bo `web/public`.
+
+2. Za lokalni HTTPS potrebujeta javni strežniški certifikat `infra/apache/zrno.crt` in pripadajoči zasebni ključ `zrno.key`, ki si ga posredujeta zunaj Gita. Iz korena repozitorija izvedita spodnje ukaze. Pot do ključa v drugem ukazu prilagodita svoji mapi.
+
+   ```sh
+   sudo install -d -m 0755 /etc/apache2/ssl
+   sudo install -o root -g root -m 0600 '/pot/do/zrno.key' /etc/apache2/ssl/zrno.key
+   sudo install -o root -g root -m 0644 infra/apache/zrno.crt /etc/apache2/ssl/zrno.crt
+
+   sed "s|/var/www/zrno/web/public|$PWD/web/public|g" infra/apache/000-default.conf |
+     sudo tee /etc/apache2/sites-available/zrno.conf >/dev/null
+   sed "s|/var/www/zrno/web/public|$PWD/web/public|g" infra/apache/default-ssl.conf |
+     sudo tee /etc/apache2/sites-available/zrno-ssl.conf >/dev/null
+   sudo a2enmod env rewrite ssl
+   sudo a2ensite zrno.conf zrno-ssl.conf
+   sudo apache2ctl configtest && sudo systemctl reload apache2
+   ```
+
+3. Uvozita javno potrdilo `infra/apache/zrno-ca.crt` med zaupanja vredne certifikatne agencije v brskalniku. V Firefoxu je to **Settings → Privacy & Security → View Certificates → Authorities → Import**. Ob uvozu potrdita zaupanje za prepoznavanje spletnih mest. Zbirka XCA in zasebni ključ CA sta potrebna pri izdajanju potrdil in ostaneta zunaj Gita.
+
+4. Odprita [HTTP katalog](http://zrno.local/) in [HTTPS katalog](https://zrno.local/). Klik na registracijo s kataloga HTTP mora odpreti obrazec na `https://zrno.local/index.php/register`. Tudi `curl` lahko preveri HTTPS z javnim potrdilom CA.
+
+   ```sh
+   curl -I http://zrno.local/index.php/register
+   curl --cacert infra/apache/zrno-ca.crt -I https://zrno.local/
+   ```
 
 ## Preizkus
 
