@@ -19,3 +19,4 @@
 /report/*.out
 /report/*.toc
 /report/*.pdf
+/nbproject/private/

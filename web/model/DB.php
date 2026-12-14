@@ -15,8 +15,15 @@ final class DB
             $user = getenv('ZRNO_DB_USER');
             $password = getenv('ZRNO_DB_PASSWORD');
 
+            // Lokalna namestitev iz database/setup.sh uporablja vtičnico MySQL.
+            $localFile = __DIR__ . '/../config/local.php';
+            if ($user === false && $password === false && is_file($localFile)) {
+                $host = 'localhost';
+                ['user' => $user, 'password' => $password] = require $localFile;
+            }
+
             if ($user === false || $user === '' || $password === false) {
-                throw new RuntimeException('Nastavi ZRNO_DB_USER in ZRNO_DB_PASSWORD.');
+                throw new RuntimeException('Poženi bash database/setup.sh ali nastavi ZRNO_DB_USER in ZRNO_DB_PASSWORD.');
             }
 
             self::$connection = new PDO(
