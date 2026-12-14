@@ -1,3 +1,7 @@
+<?php
+$title = $coffee['name'];
+require __DIR__ . '/header.php';
+?>
 <article class="detail">
     <div class="gallery">
         <?php $shown = 0; ?>
@@ -12,7 +16,6 @@
         <?php if (!$shown): ?><div class="pack"><div class="placeholder">Simbolična slika</div></div><?php endif; ?>
     </div>
     <div>
-        <div class="kicker">Kava v zrnju</div>
         <h1><?= escape($coffee['name']) ?></h1>
         <strong><?= price($coffee['price_eur']) ?></strong>
         <p><?= escape($coffee['description']) ?></p>
@@ -23,3 +26,4 @@
         </dl>
     </div>
 </article>
+<?php require __DIR__ . '/footer.php'; ?>

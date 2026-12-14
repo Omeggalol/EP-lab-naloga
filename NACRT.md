@@ -2,6 +2,8 @@
 
 Cilj je trgovina Zrno s spletnim nakupom, upravljanjem kataloga in naročil ter Android aplikacijo. PHP MVC in PDO sledita slogu vaj, Android aplikacija pa uporablja PHP API in isto bazo MySQL.
 
+Pri nadaljnjem delu na spletni trgovini uporabljava primer s knjigami iz `vaje/mvc (1).zip`. Za vsako funkcionalnost najprej izdelava osnovno različico, jo preizkusiva in v `docs/` zapiševa razlago za zagovor. Razširitve obravnavava posebej. [Primerjava kataloga z vajami](docs/02-katalog.md) kaže, kako so povezani krmilnik, model in pogled.
+
 ## Oseba A · trgovina in nakup
 
 | Veja | Obseg |

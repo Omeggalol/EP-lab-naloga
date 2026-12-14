@@ -17,13 +17,16 @@ function verify(bool $condition, string $test): void
 
 $db = DB::getInstance();
 verify($db->query('SELECT DATABASE()')->fetchColumn() === 'zrno_test', 'Ločena baza za katalog.');
-$all = CoffeeDB::getAll('', '', 'default');
+verify(CoffeeDB::getConnection() === $db, 'AbstractDB uporabi obstoječo povezavo PDO.');
+$all = CoffeeDB::getAll();
 verify(count($all) === 30 && count(array_filter(array_column($all, 'path'))) === 30,
     'Vsaka od 30 kav ima naslovno sliko.');
 foreach ($all as $row) {
     verify(is_file(__DIR__ . '/../web/public/' . $row['path']), 'Obstaja fotografija za ' . $row['name']);
 }
 verify(count(CoffeeDB::getAll('lavazza -forte', '', 'default')) === 7, 'Iskanje z izključitvijo.');
+$filtered = CoffeeDB::getAll('lavazza -forte', 'temno', 'high');
+verify(array_column($filtered, 'price_eur') === ['26.40', '20.50'], 'Iskanje, praženje in vrstni red iz primera za zagovor.');
 verify(count(CoffeeDB::getAll("L'OR", 'svetlo', 'low')) === 3, 'Iskanje z apostrofom in filtrom.');
 verify(CoffeeDB::getAll('%', '', 'default') === [], 'Odstotek se obravnava kot besedilo.');
 $prices = array_column(CoffeeDB::getAll('', '', 'low'), 'price_eur');

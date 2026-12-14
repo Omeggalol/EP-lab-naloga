@@ -1,0 +1,48 @@
+<?php
+
+function escape(string $text): string
+{
+    return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function price(string $value): string
+{
+    return number_format((float) $value, 2, ',', '.') . ' €';
+}
+
+function weight(int $grams): string
+{
+    return $grams % 1000 === 0 ? ($grams / 1000) . ' kg' : $grams . ' g';
+}
+
+function photo(string $path): string
+{
+    // Slike se strežejo iz javnih map trgovine.
+    if (!preg_match('~^(?:assets/images|uploads)/[a-zA-Z0-9_/-]+\.(?:png|jpe?g|webp|avif)$~iD', $path)
+        || !is_file(__DIR__ . '/../../public/' . $path)) {
+        return '';
+    }
+    return $path;
+}
+
+?>
+<!doctype html>
+<html lang="sl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= escape($title) ?> · Zrno</title>
+    <link rel="stylesheet" href="<?= escape(BASE_URL) ?>assets/css/shop.css">
+</head>
+<body>
+<header>
+    <a class="brand" href="<?= escape(BASE_URL) ?>">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M17.8 2.4C13 .5 6.7 4.1 3.8 9.1c-2.6 4.4-2.4 9.1 1 11.6 4-2 5-5.3 5.9-9.2.9-3.8 3.1-7.1 7.1-9.1Zm1.7 1.3c-3.4 1.8-5.8 5-6.5 8.6-.9 4.1-2.8 7.7-6.1 9.5 4.4 1.3 10.1-1.6 13.3-7.1 2.4-4.1 2.4-8.5-.7-11Z" fill="currentColor" stroke="none"/>
+        </svg>Zrno
+    </a>
+    <?php if (isset($back)): ?>
+        <a href="<?= escape($back) ?>">← Nazaj na kave</a>
+    <?php endif; ?>
+</header>
+<main>
