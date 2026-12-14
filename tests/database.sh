@@ -26,3 +26,6 @@ mysql "${client[@]}" --default-character-set=utf8mb4 zrno_test < database/seed.s
 export ZRNO_DB_HOST=localhost ZRNO_DB_NAME=zrno_test ZRNO_DB_USER=root ZRNO_DB_PASSWORD=''
 php -d "pdo_mysql.default_socket=$socket" database/check.php
 php -d "pdo_mysql.default_socket=$socket" tests/database.php
+php -d "pdo_mysql.default_socket=$socket" database/seed-images.php
+php -d "pdo_mysql.default_socket=$socket" database/seed-images.php
+php -d "pdo_mysql.default_socket=$socket" tests/catalog.php

@@ -59,3 +59,6 @@ fi
 echo 'Baza zrno je pripravljena. Preverjam povezavo iz PHP.'
 unset ZRNO_DB_HOST ZRNO_DB_PORT ZRNO_DB_NAME ZRNO_DB_USER ZRNO_DB_PASSWORD
 php database/check.php
+if ! $existing; then
+    php database/seed-images.php
+fi
