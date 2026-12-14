@@ -10,6 +10,12 @@ class ViewHelper {
         return ob_get_clean();
     }
 
+    // Po uspešnem POST brskalnik odpre ciljno stran z GET.
+    public static function redirect($url) {
+        header('Location: ' . $url, true, 303);
+        exit;
+    }
+
     public static function error404() {
         http_response_code(404);
         echo self::render('view/shop/error404.php');

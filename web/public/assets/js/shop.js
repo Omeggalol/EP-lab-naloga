@@ -13,6 +13,10 @@ async function refresh() {
         if (!response.ok) throw new Error();
         const page = new DOMParser().parseFromString(await response.text(), 'text/html');
         results.replaceChildren(...page.querySelector('#results').childNodes);
+        // Ob spremembi seje osvežimo tudi skriti žeton za odjavo.
+        const nav = document.querySelector('header nav');
+        const updatedNav = page.querySelector('header nav');
+        if (!nav.isEqualNode(updatedNav)) nav.replaceWith(updatedNav);
         history.replaceState(null, '', url);
     } catch (error) {
         if (error.name !== 'AbortError') location.assign(url);

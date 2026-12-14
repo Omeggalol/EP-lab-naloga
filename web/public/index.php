@@ -3,18 +3,104 @@
 // Lokalni Apache ne dovoljuje izvedljivega pomnilnika za PCRE JIT.
 ini_set('pcre.jit', '0');
 require_once __DIR__ . '/../controller/shop/CoffeeController.php';
+require_once __DIR__ . '/../controller/shop/CustomerController.php';
 
 header('Content-Type: text/html; charset=UTF-8');
 define('BASE_URL', rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/');
+define('REGISTER_URL', BASE_URL . 'index.php/register');
+define('LOGIN_URL', BASE_URL . 'index.php/login');
+define('LOGOUT_URL', BASE_URL . 'index.php/logout');
+define('PROFILE_URL', BASE_URL . 'index.php/profile');
+define('PASSWORD_URL', PROFILE_URL . '/password');
 $path = trim($_SERVER['PATH_INFO'] ?? '', '/');
-
-$urls = [
-    '' => function () {
-        CoffeeController::index();
-    }
+$method = $_SERVER['REQUEST_METHOD'];
+$https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+$accountForms = [
+    'register' => REGISTER_URL, 'login' => LOGIN_URL,
+    'profile' => PROFILE_URL, 'profile/password' => PASSWORD_URL
 ];
 
+if (isset($accountForms[$path]) || $path === 'logout') {
+    $allowed = $path === 'logout' ? ['POST'] : ['GET', 'HEAD', 'POST'];
+    if (!in_array($method, $allowed, true)) {
+        http_response_code(405);
+        header('Allow: ' . implode(', ', $allowed));
+        return;
+    }
+    if (!$https) {
+        if ($method === 'POST') {
+            http_response_code(403);
+            echo 'Podatke lahko oddaš samo prek HTTPS.';
+            return;
+        }
+        $host = getenv('ZRNO_HTTPS_HOST') ?: 'localhost';
+        header('Location: https://' . $host . $accountForms[$path]);
+        return;
+    }
+}
+
 try {
+    // Katalog potrebuje sejo samo, če brskalnik že ima sejni piškotek.
+    $customer = null;
+    if ($https && (isset($accountForms[$path]) || isset($_COOKIE['ZRNOSESSID']))) {
+        session_name('ZRNOSESSID');
+        session_start([
+            'use_strict_mode' => true,
+            'cookie_path' => BASE_URL,
+            'cookie_secure' => true,
+            'cookie_httponly' => true,
+            'cookie_samesite' => 'Lax'
+        ]);
+        header('Cache-Control: no-store');
+        // Odjava mora delovati tudi ob nedosegljivi bazi.
+        if ($path !== 'logout') {
+            $customer = CustomerController::currentCustomer();
+        }
+        if ($customer === null && in_array($path, ['profile', 'profile/password'], true)) {
+            ViewHelper::redirect(LOGIN_URL);
+        }
+        if ($customer !== null && in_array($path, ['register', 'login'], true)) {
+            ViewHelper::redirect(BASE_URL);
+        }
+    }
+
+    $urls = [
+        '' => function () use ($customer) {
+            CoffeeController::index($customer);
+        },
+        'register' => function () use ($method) {
+            if ($method === 'POST') {
+                CustomerController::register();
+            } else {
+                CustomerController::registerForm();
+            }
+        },
+        'login' => function () use ($method) {
+            if ($method === 'POST') {
+                CustomerController::login();
+            } else {
+                CustomerController::loginForm();
+            }
+        },
+        'profile' => function () use ($method, $customer) {
+            if ($method === 'POST') {
+                CustomerController::edit($customer);
+            } else {
+                CustomerController::editForm($customer);
+            }
+        },
+        'profile/password' => function () use ($method, $customer) {
+            if ($method === 'POST') {
+                CustomerController::changePassword($customer);
+            } else {
+                CustomerController::passwordForm($customer);
+            }
+        },
+        'logout' => function () {
+            CustomerController::logout();
+        }
+    ];
+
     if (isset($urls[$path])) {
         $urls[$path]();
     } else {
@@ -23,5 +109,5 @@ try {
 } catch (RuntimeException $error) {
     http_response_code(503);
     error_log('Zrno: napaka pri dostopu do baze ' . $error->getCode());
-    echo 'Katalog trenutno ni dosegljiv. Poskusi znova pozneje.';
+    echo 'Trgovina trenutno ni dosegljiva. Poskusi znova pozneje.';
 }
