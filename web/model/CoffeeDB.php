@@ -68,4 +68,17 @@ class CoffeeDB extends AbstractDB {
         );
         return $coffee;
     }
+
+    public static function getById($id) {
+        $rows = parent::query(
+            'SELECT slug FROM coffees WHERE id = :id AND active = 1',
+            ['id' => $id]
+        );
+
+        if (empty($rows)) {
+            return null;
+        }
+
+        return self::get($rows[0]['slug']);
+    }
 }

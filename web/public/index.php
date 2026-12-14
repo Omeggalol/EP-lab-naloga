@@ -4,6 +4,7 @@
 ini_set('pcre.jit', '0');
 require_once __DIR__ . '/../controller/shop/CoffeeController.php';
 require_once __DIR__ . '/../controller/shop/CustomerController.php';
+require_once __DIR__ . '/../controller/api/CoffeeApiController.php';
 
 header('Content-Type: text/html; charset=UTF-8');
 define('BASE_URL', rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/');
@@ -14,6 +15,11 @@ define('PROFILE_URL', BASE_URL . 'index.php/profile');
 define('PASSWORD_URL', PROFILE_URL . '/password');
 $path = trim($_SERVER['PATH_INFO'] ?? '', '/');
 $method = $_SERVER['REQUEST_METHOD'];
+if ($path === 'api/coffees' || str_starts_with($path, 'api/coffees/')) {
+    CoffeeApiController::handle($method, $path);
+    return;
+}
+
 $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 $accountForms = [
     'register' => REGISTER_URL, 'login' => LOGIN_URL,
