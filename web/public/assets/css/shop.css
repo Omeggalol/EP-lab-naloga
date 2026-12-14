@@ -14,7 +14,10 @@ body {
 }
 a { color: #164531; }
 header, .summary { display: flex; align-items: center; justify-content: space-between; }
-header { padding: 20px 0; border-bottom: 1px solid #dedfd6; }
+header { padding: 20px 0; border-bottom: 1px solid #dedfd6; gap: 12px; }
+header nav { display: flex; align-items: center; justify-content: flex-end; gap: 5px 20px; flex-wrap: wrap; text-align: right; }
+header nav span { overflow-wrap: anywhere; font-weight: 600; }
+header nav button { padding: 7px 16px; }
 .brand {
     display: flex;
     align-items: center;
@@ -27,7 +30,7 @@ h1 { font: normal clamp(34px, 4vw, 48px)/1.12 Georgia, serif; margin: 30px 0 22p
 footer { margin: 50px 0 25px; padding-top: 20px; border-top: 1px solid #dedfd6; }
 
 /* Iskanje */
-form { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; }
+#filters { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; }
 input, select, button {
     min-width: 0;
     padding: 10px 16px;
@@ -67,19 +70,55 @@ dl { display: grid; grid-template-columns: 1fr 1fr; }
 dt, dd { border-top: 1px solid #dedfd6; padding: 10px 0; margin: 0; }
 dd { text-align: right; font-weight: bold; }
 
+/* Registracija, prijava in profil */
+.account { max-width: 640px; margin: auto; }
+.profile-actions, .profile-heading { display: flex; align-items: center; gap: 20px; }
+.profile-heading { justify-content: space-between; flex-wrap: wrap; row-gap: 8px; margin: 30px 0 22px; }
+.profile-heading h1 { margin: 0; }
+.login, .password { max-width: 420px; }
+.login label, .password label { margin-bottom: 18px; }
+.login button { width: 100%; }
+.account button + p { margin-top: 16px; }
+.account fieldset {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 20px;
+    min-width: 0;
+    margin: 0 0 24px;
+    padding: 0;
+    border: 0;
+}
+.account legend { padding: 0 0 12px; font-size: 19px; font-weight: bold; }
+.account label { display: grid; align-content: start; gap: 5px; font-size: 15px; }
+.account .wide { grid-column: 1 / -1; }
+.account p { margin: 0 0 20px; color: #59685d; font-size: 15px; }
+.account .notice { padding: 12px 16px; border-radius: 8px; }
+.account .valid { color: #174630; background: #e1eee4; }
+.account .invalid { color: #922e1c; background: #fff0e9; }
+.account small { color: #922e1c; font-size: 14px; }
+.account small:empty { display: none; }
+.account label:has(small:not(:empty)) :is(input, select) { border-color: #b9422a; }
+
 @media (max-width: 950px) {
     .grid { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 760px) {
-    form { grid-template-columns: 1fr 1fr auto; gap: 8px; }
-    input { grid-column: 1 / -1; }
-    input, select, button { padding: 10px 8px; font-size: 14px; }
-    button { min-width: 56px; }
+    #filters { grid-template-columns: 1fr 1fr auto; gap: 8px; }
+    #filters input { grid-column: 1 / -1; }
+    #filters > * { padding: 10px 8px; font-size: 14px; }
+    #filters button { min-width: 56px; }
     .grid { grid-template-columns: repeat(2, 1fr); gap: 22px 12px; }
     h2 { font-size: 16px; }
     .detail { grid-template-columns: 1fr; gap: 24px; }
 }
+@media (max-width: 540px) {
+    header nav { font-size: 14px; column-gap: 12px; }
+    .account fieldset { grid-template-columns: 1fr; }
+    .account input, .account select { font-size: 16px; }
+    .account button { width: 100%; }
+    .profile-actions { flex-direction: column; gap: 12px; }
+}
 @media (max-width: 370px) {
-    form { grid-template-columns: 1fr 1fr; }
-    button { grid-column: 1 / -1; }
+    #filters { grid-template-columns: 1fr 1fr; }
+    #filters button { grid-column: 1 / -1; }
 }

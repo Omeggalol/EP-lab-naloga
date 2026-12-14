@@ -41,8 +41,21 @@ function photo(string $path): string
             <path d="M17.8 2.4C13 .5 6.7 4.1 3.8 9.1c-2.6 4.4-2.4 9.1 1 11.6 4-2 5-5.3 5.9-9.2.9-3.8 3.1-7.1 7.1-9.1Zm1.7 1.3c-3.4 1.8-5.8 5-6.5 8.6-.9 4.1-2.8 7.7-6.1 9.5 4.4 1.3 10.1-1.6 13.3-7.1 2.4-4.1 2.4-8.5-.7-11Z" fill="currentColor" stroke="none"/>
         </svg>Zrno
     </a>
-    <?php if (isset($back)): ?>
-        <a href="<?= escape($back) ?>">← Nazaj na kave</a>
-    <?php endif; ?>
+    <nav aria-label="Glavna navigacija">
+        <?php if (isset($back)): ?>
+            <a href="<?= escape($back) ?>">← Nazaj na kave</a>
+        <?php endif; ?>
+        <?php if (isset($customer)): ?>
+            <span>Živjo, <?= escape($customer['first_name']) ?>!</span>
+            <a href="<?= escape(PROFILE_URL) ?>">Moj profil</a>
+            <form action="<?= escape(LOGOUT_URL) ?>" method="post">
+                <input type="hidden" name="csrf_token" value="<?= escape($customer['logout_token']) ?>">
+                <button type="submit">Odjava</button>
+            </form>
+        <?php elseif (!isset($back)): ?>
+            <a href="<?= escape(LOGIN_URL) ?>">Prijava</a>
+            <a href="<?= escape(REGISTER_URL) ?>">Registracija</a>
+        <?php endif; ?>
+    </nav>
 </header>
 <main>

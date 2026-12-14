@@ -4,13 +4,15 @@ Spletna trgovina s kavo za seminarsko nalogo pri predmetu Elektronsko poslovanje
 
 Trgovina prikazuje aktivne kave iz MySQL. Glej [načrt dela](NACRT.md), [podatkovni model](docs/01-podatkovni-model.md) in [razlago kataloga s primeri za preizkus](docs/02-katalog.md).
 
+Za preizkus računa stranke sledita navodilom za [registracijo](docs/03-registracija.md), [prijavo in odjavo](docs/04-prijava.md), [urejanje profila](docs/05-profil.md) in [spremembo gesla](docs/06-geslo.md).
+
 | Mapa | Vsebina |
 | --- | --- |
 | `web/` | PHP MVC, pogled trgovine in vstopna točka v `public/` |
 | `database/` | Shema MySQL in vzorčni izdelki |
 | `android/` | Predvideno mesto za Android Studio projekt |
 | `infra/apache/` | Primera nastavitev Apache za HTTP in HTTPS |
-| `docs/` | Razlaga baze in kataloga ter osnutek API-ja |
+| `docs/` | Razlaga baze, kataloga in računov strank ter osnutek API-ja |
 | `report/` | Predloga poročila LaTeX |
 
 ## Lokalni zagon
@@ -29,11 +31,15 @@ Potrebujeta PHP 8.2 ali novejši z razširitvijo `pdo_mysql` in MySQL 8. Vse uka
 
 2. Preverita povezavo s `php database/check.php`. Če vzorčnih kav še ni, v Workbenchu izberita privzeto shemo `zrno` in izvedita [seed.sql](database/seed.sql). Nato zaženita `php database/seed-images.php`. Če so slike že povezane, bo skripta dodala 0 vrstic.
 
-3. Odprita naslov trgovine v Apacheju ali zaženita `php -S localhost:8000 -t web/public` in odprita [localhost:8000](http://localhost:8000/).
+3. Za delo z računom stranke odprita trgovino v Apacheju prek HTTPS. Pri lokalnem vzdevku za NetBeans je naslov [https://localhost/netbeans/EP-lab-naloga/web/public/](https://localhost/netbeans/EP-lab-naloga/web/public/). Za ogled javnega kataloga zadošča tudi `php -S localhost:8000 -t web/public` in obisk [localhost:8000](http://localhost:8000/).
 
 Če uporabljata obstoječ račun MySQL, lahko namesto skripte nastavita `ZRNO_DB_USER` in `ZRNO_DB_PASSWORD`. Privzeti naslov za povezavo prek okolja je `127.0.0.1:3306`, privzeta baza `zrno`. Naslov in ime baze lahko spremenita z `ZRNO_DB_HOST`, `ZRNO_DB_PORT` in `ZRNO_DB_NAME`.
 
-Za Apache uporabita kot `DocumentRoot` samo `web/public`. Pot do projekta, ime gostitelja in poti do potrdil nastavita po primeru v `infra/apache/`.
+Za Apache uporabita kot `DocumentRoot` samo `web/public`. Pot do projekta, ime gostitelja in poti do potrdil nastavita po primeru v `infra/apache/`. Pri preusmeritvi obrazcev s HTTP na HTTPS je privzeti gostitelj `localhost`. Če uporabljata `zrno.local`, v Apachejev blok `<VirtualHost *:80>` dodajta `SetEnv ZRNO_HTTPS_HOST zrno.local`.
+
+## Preizkus
+
+V korenu projekta zaženita `bash tests/database.sh`. Skripta zažene ločen strežnik MySQL v začasni mapi, preveri bazo, katalog in račune strank ter po koncu odstrani testne podatke. Lokalna baza `zrno` ostane nespremenjena.
 
 ## Delo v paru
 

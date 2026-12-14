@@ -5,7 +5,7 @@ require_once __DIR__ . '/../../ViewHelper.php';
 
 class CoffeeController {
 
-    public static function index() {
+    public static function index($customer = null) {
         $rules = [
             'q' => [
                 'filter' => FILTER_VALIDATE_REGEXP,
@@ -52,11 +52,13 @@ class CoffeeController {
                 return;
             }
             echo ViewHelper::render('view/shop/detail.php', [
+                'customer' => $customer,
                 'coffee' => $coffee,
                 'back' => $filters ? '?' . http_build_query($filters) : './'
             ]);
         } else {
             echo ViewHelper::render('view/shop/list.php', [
+                'customer' => $customer,
                 'coffees' => CoffeeDB::getAll($query, $roast, $sort),
                 'filters' => $filters,
                 'query' => $query,

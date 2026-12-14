@@ -1,0 +1,314 @@
+<?php
+
+require_once __DIR__ . '/../../model/PostalCodeDB.php';
+require_once __DIR__ . '/../../model/CustomerDB.php';
+require_once __DIR__ . '/../../ViewHelper.php';
+
+class CustomerController {
+
+    private const PROFILE_FIELDS = ['first_name', 'last_name', 'street', 'house_number', 'postal_code', 'email'];
+
+    public static function loginForm($email = '', $error = '') {
+        $_SESSION['login_token'] ??= bin2hex(random_bytes(32));
+        echo ViewHelper::render('view/shop/login.php', [
+            'token' => $_SESSION['login_token'],
+            'email' => $email,
+            'error' => $error
+        ]);
+    }
+
+    public static function login() {
+        $token = filter_input(INPUT_POST, 'csrf_token');
+        if (!is_string($token) || !isset($_SESSION['login_token'])
+            || !hash_equals($_SESSION['login_token'], $token)) {
+            http_response_code(403);
+            self::loginForm('', 'Obrazec ni več veljaven. Prijavi se znova.');
+            return;
+        }
+
+        $data = filter_input_array(INPUT_POST, [
+            'email' => FILTER_DEFAULT,
+            'password' => FILTER_DEFAULT
+        ]);
+        $email = trim($data['email'] ?? '');
+        $password = $data['password'] ?? '';
+
+        if (self::authenticate($email, $password)) {
+            ViewHelper::redirect(BASE_URL);
+        }
+
+        http_response_code(422);
+        self::loginForm($email, 'E-poštni naslov ali geslo ni pravilno.');
+    }
+
+    private static function matchesPassword($password, $hash) {
+        return is_string($password) && $password !== '' && strlen($password) <= 72
+            && !str_contains($password, "\0") && password_verify($password, $hash);
+    }
+
+    public static function authenticate($email, $password) {
+        if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+
+        $customer = CustomerDB::getByEmail($email);
+        if ($customer === null || !self::matchesPassword($password, $customer['password_hash'])) {
+            return false;
+        }
+
+        // Po prijavi zamenjamo ID seje in odstranimo žetone anonimnih obrazcev.
+        if (!session_regenerate_id(true)) {
+            throw new RuntimeException('Menjava ID-ja seje ni uspela.');
+        }
+        unset($_SESSION['login_token'], $_SESSION['registration_token'], $_SESSION['registration_done']);
+        $_SESSION['customer_id'] = $customer['id'];
+        return true;
+    }
+
+    public static function currentCustomer() {
+        if (!isset($_SESSION['customer_id'])) {
+            return null;
+        }
+        $customer = CustomerDB::get($_SESSION['customer_id']);
+        if ($customer === null) {
+            // Prodajalec je lahko medtem deaktiviral račun.
+            unset($_SESSION['customer_id'], $_SESSION['logout_token'],
+                $_SESSION['profile_token'], $_SESSION['profile_saved'], $_SESSION['password_token']);
+            return null;
+        }
+        $_SESSION['logout_token'] ??= bin2hex(random_bytes(32));
+        $customer['logout_token'] = $_SESSION['logout_token'];
+        return $customer;
+    }
+
+    public static function logout() {
+        $token = filter_input(INPUT_POST, 'csrf_token');
+        if (!self::endSession($token)) {
+            http_response_code(403);
+            echo 'Odjava ni uspela. Osveži katalog in poskusi znova.';
+            return;
+        }
+        ViewHelper::redirect(BASE_URL);
+    }
+
+    public static function endSession($token) {
+        if (!is_string($token) || !isset($_SESSION['customer_id'], $_SESSION['logout_token'])
+            || !hash_equals($_SESSION['logout_token'], $token)) {
+            return false;
+        }
+
+        // Piškotek moramo odstraniti na isti poti, na kateri je bil nastavljen.
+        $cookie = session_get_cookie_params();
+        setcookie(session_name(), '', [
+            'expires' => time() - 3600,
+            'path' => $cookie['path'],
+            'domain' => $cookie['domain'],
+            'secure' => $cookie['secure'],
+            'httponly' => $cookie['httponly'],
+            'samesite' => $cookie['samesite']
+        ]);
+        $_SESSION = [];
+        return session_destroy();
+    }
+
+    public static function editForm($customer, $values = null, $errors = []) {
+        if ($values === null) {
+            $values = CustomerDB::getProfile($customer['id']);
+            if ($values === null) {
+                ViewHelper::redirect(LOGIN_URL);
+            }
+        }
+
+        $_SESSION['profile_token'] ??= bin2hex(random_bytes(32));
+        echo ViewHelper::render('view/shop/profile.php', [
+            'customer' => $customer,
+            'token' => $_SESSION['profile_token'],
+            'postalCodes' => PostalCodeDB::getAll(),
+            'values' => $values,
+            'errors' => $errors,
+            'saved' => $_SESSION['profile_saved'] ?? ''
+        ]);
+        unset($_SESSION['profile_saved']);
+    }
+
+    public static function edit($customer) {
+        $token = filter_input(INPUT_POST, 'csrf_token');
+        if (!is_string($token) || !isset($_SESSION['profile_token'])
+            || !hash_equals($_SESSION['profile_token'], $token)) {
+            http_response_code(403);
+            self::editForm($customer, null, ['form' => 'Obrazec ni več veljaven. Poskusi znova.']);
+            return;
+        }
+
+        $data = self::readFields();
+        $errors = self::checkProfileValues($data);
+        if (!$errors) {
+            // ID je iz prijavljene seje, tudi če uporabnik v obrazec doda svoj id.
+            if (CustomerDB::update($customer['id'], $data)) {
+                $_SESSION['profile_saved'] = 'Spremembe so shranjene.';
+                ViewHelper::redirect(PROFILE_URL);
+            }
+            $errors['email'] = 'Ta e-poštni naslov je že v uporabi.';
+        }
+
+        http_response_code(422);
+        self::editForm($customer, $data, $errors);
+    }
+
+    public static function passwordForm($customer, $errors = []) {
+        $_SESSION['password_token'] ??= bin2hex(random_bytes(32));
+        echo ViewHelper::render('view/shop/password.php', [
+            'customer' => $customer,
+            'token' => $_SESSION['password_token'],
+            'errors' => $errors
+        ]);
+    }
+
+    public static function changePassword($customer) {
+        $token = filter_input(INPUT_POST, 'csrf_token');
+        if (!is_string($token) || !isset($_SESSION['password_token'])
+            || !hash_equals($_SESSION['password_token'], $token)) {
+            http_response_code(403);
+            self::passwordForm($customer, ['form' => 'Obrazec ni več veljaven. Poskusi znova.']);
+            return;
+        }
+
+        $data = self::readFields(['current_password', 'password', 'password_confirmation']);
+        $errors = self::updatePassword($customer['id'], $data);
+        if ($errors) {
+            http_response_code(422);
+            self::passwordForm($customer, $errors);
+            return;
+        }
+
+        if (!session_regenerate_id(true)) {
+            throw new RuntimeException('Menjava ID-ja seje ni uspela.');
+        }
+        unset($_SESSION['password_token']);
+        $_SESSION['profile_saved'] = 'Geslo je spremenjeno. Ob naslednji prijavi uporabi novo geslo.';
+        ViewHelper::redirect(PROFILE_URL);
+    }
+
+    public static function updatePassword($id, array $data) {
+        $errors = self::checkNewPassword($data);
+        $hash = CustomerDB::getPasswordHash($id);
+        if ($hash === null || !self::matchesPassword($data['current_password'], $hash)) {
+            $errors['current_password'] = 'Trenutno geslo ni pravilno.';
+        } elseif ($data['current_password'] === $data['password']) {
+            $errors['password'] = 'Novo geslo se mora razlikovati od trenutnega.';
+        }
+
+        if (!$errors && !CustomerDB::updatePassword($id, $hash, $data['password'])) {
+            $errors['form'] = 'Račun se je medtem spremenil. Poskusi znova.';
+        }
+        return $errors;
+    }
+
+    public static function registerForm($values = [], $errors = []) {
+        if (!$errors && !empty($_SESSION['registration_done'])) {
+            unset($_SESSION['registration_done']);
+            echo ViewHelper::render('view/shop/registered.php');
+            return;
+        }
+
+        $_SESSION['registration_token'] ??= bin2hex(random_bytes(32));
+        echo ViewHelper::render('view/shop/register.php', [
+            'token' => $_SESSION['registration_token'],
+            'postalCodes' => PostalCodeDB::getAll(),
+            'values' => $values,
+            'errors' => $errors
+        ]);
+    }
+
+    public static function register() {
+        $token = filter_input(INPUT_POST, 'csrf_token');
+        if (!is_string($token) || !isset($_SESSION['registration_token'])
+            || !hash_equals($_SESSION['registration_token'], $token)) {
+            http_response_code(403);
+            self::registerForm([], ['form' => 'Obrazec ni več veljaven. Izpolni ga znova.']);
+            return;
+        }
+
+        $data = self::readFields(array_merge(self::PROFILE_FIELDS, ['password', 'password_confirmation']));
+        $errors = self::checkValues($data);
+        if (!$errors) {
+            $id = CustomerDB::insert($data);
+            if ($id !== null) {
+                unset($_SESSION['registration_token']);
+                $_SESSION['registration_done'] = true;
+                ViewHelper::redirect(REGISTER_URL);
+            }
+            $errors['email'] = 'Ta e-poštni naslov je že v uporabi.';
+        }
+
+        // Gesel nikoli ne pošljemo nazaj v pogled.
+        http_response_code(422);
+        unset($data['password'], $data['password_confirmation']);
+        self::registerForm($data, $errors);
+    }
+
+    private static function readFields($fields = self::PROFILE_FIELDS) {
+        $rules = array_fill_keys($fields, FILTER_DEFAULT);
+        $data = filter_input_array(INPUT_POST, $rules) ?: [];
+
+        foreach ($fields as $field) {
+            // Manjkajoča polja in polja, poslana kot tabele, obravnavamo kot prazna.
+            $value = $data[$field] ?? '';
+            $data[$field] = is_string($value) ? $value : '';
+            if (in_array($field, self::PROFILE_FIELDS, true)) {
+                $data[$field] = trim($data[$field]);
+            }
+        }
+
+        return $data;
+    }
+
+    public static function checkProfileValues(array $data) {
+        $errors = [];
+
+        // Upoštevamo tudi šumnike, dvojna imena in priimke z apostrofom.
+        $namePattern = "/\A\p{L}[\p{L}\p{M} .’'-]{0,79}\z/u";
+        if (!preg_match($namePattern, $data['first_name'])) {
+            $errors['first_name'] = 'Vpiši ime brez številk, dolgo največ 80 znakov.';
+        }
+        if (!preg_match($namePattern, $data['last_name'])) {
+            $errors['last_name'] = 'Vpiši priimek brez številk, dolg največ 80 znakov.';
+        }
+        if (!preg_match('/\A[^<>\p{Cc}]{1,180}\z/u', $data['street'])
+            || !preg_match('/[\p{L}0-9]/u', $data['street'])) {
+            $errors['street'] = 'Vpiši ulico z največ 180 znaki.';
+        }
+        if (!preg_match('/\A[0-9][0-9\p{L} \/-]{0,19}\z/u', $data['house_number'])) {
+            $errors['house_number'] = 'Vpiši hišno številko, na primer 12a.';
+        }
+        $code = $data['postal_code'];
+        if (!preg_match('/\A[0-9]{1,10}\z/', $code) || PostalCodeDB::get($code) === null) {
+            $errors['postal_code'] = 'Izberi pošto s seznama.';
+        }
+        if (strlen($data['email']) > 254 || !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Vpiši veljaven e-poštni naslov.';
+        }
+
+        return $errors;
+    }
+
+    public static function checkValues(array $data) {
+        return self::checkProfileValues($data) + self::checkNewPassword($data);
+    }
+
+    private static function checkNewPassword(array $data) {
+        $errors = [];
+        $password = $data['password'];
+        if (strlen($password) > 72) {
+            $errors['password'] = 'Geslo lahko obsega največ 72 bajtov. Šumniki zasedejo več bajtov.';
+        } elseif (trim($password) === '' || !preg_match('/\A[^\p{Cc}]{8,}\z/u', $password)) {
+            $errors['password'] = 'Vpiši vsaj 8 znakov. Samo presledki ne zadoščajo.';
+        }
+        if ($data['password_confirmation'] === '') {
+            $errors['password_confirmation'] = 'Ponovi geslo.';
+        } elseif ($data['password_confirmation'] !== $password) {
+            $errors['password_confirmation'] = 'Gesli se ne ujemata.';
+        }
+        return $errors;
+    }
+}

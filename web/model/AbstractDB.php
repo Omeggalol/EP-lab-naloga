@@ -15,6 +15,11 @@ abstract class AbstractDB {
         return $stmt->fetchAll();
     }
 
-    public static abstract function get($id);
-    public static abstract function getAll();
+    // Po INSERT takoj preberemo ID na isti povezavi.
+    protected static function modify($sql, array $params = []) {
+        $db = self::getConnection();
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+        return $db->lastInsertId();
+    }
 }

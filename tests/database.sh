@@ -29,3 +29,7 @@ php -d "pdo_mysql.default_socket=$socket" tests/database.php
 php -d "pdo_mysql.default_socket=$socket" database/seed-images.php
 php -d "pdo_mysql.default_socket=$socket" database/seed-images.php
 php -d "pdo_mysql.default_socket=$socket" tests/catalog.php
+php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/register.php
+php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/login.php
+php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/profile.php
+php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/password.php
