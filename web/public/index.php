@@ -2,11 +2,13 @@
 
 // Lokalni Apache ne dovoljuje izvedljivega pomnilnika za PCRE JIT.
 ini_set('pcre.jit', '0');
+require_once __DIR__ . '/../controller/shop/CartController.php';
 require_once __DIR__ . '/../controller/shop/CoffeeController.php';
 require_once __DIR__ . '/../controller/shop/CustomerController.php';
 
 header('Content-Type: text/html; charset=UTF-8');
 define('BASE_URL', rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/');
+define('CART_URL', BASE_URL . 'index.php/cart');
 define('REGISTER_URL', BASE_URL . 'index.php/register');
 define('LOGIN_URL', BASE_URL . 'index.php/login');
 define('LOGOUT_URL', BASE_URL . 'index.php/logout');
@@ -17,7 +19,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 $accountForms = [
     'register' => REGISTER_URL, 'login' => LOGIN_URL,
-    'profile' => PROFILE_URL, 'profile/password' => PASSWORD_URL
+    'profile' => PROFILE_URL, 'profile/password' => PASSWORD_URL, 'cart' => CART_URL
 ];
 
 if (isset($accountForms[$path]) || $path === 'logout') {
@@ -56,7 +58,7 @@ try {
         if ($path !== 'logout') {
             $customer = CustomerController::currentCustomer();
         }
-        if ($customer === null && in_array($path, ['profile', 'profile/password'], true)) {
+        if ($customer === null && in_array($path, ['profile', 'profile/password', 'cart'], true)) {
             ViewHelper::redirect(LOGIN_URL);
         }
         if ($customer !== null && in_array($path, ['register', 'login'], true)) {
@@ -94,6 +96,13 @@ try {
                 CustomerController::changePassword($customer);
             } else {
                 CustomerController::passwordForm($customer);
+            }
+        },
+        'cart' => function () use ($method, $customer) {
+            if ($method === 'POST') {
+                CartController::change($customer);
+            } else {
+                CartController::index($customer);
             }
         },
         'logout' => function () {

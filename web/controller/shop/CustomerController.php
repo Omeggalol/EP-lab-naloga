@@ -73,11 +73,14 @@ class CustomerController {
         if ($customer === null) {
             // Prodajalec je lahko medtem deaktiviral račun.
             unset($_SESSION['customer_id'], $_SESSION['logout_token'],
-                $_SESSION['profile_token'], $_SESSION['profile_saved'], $_SESSION['password_token']);
+                $_SESSION['profile_token'], $_SESSION['profile_saved'], $_SESSION['password_token'],
+                $_SESSION['cart_token'], $_SESSION['cart_notice']);
             return null;
         }
         $_SESSION['logout_token'] ??= bin2hex(random_bytes(32));
+        $_SESSION['cart_token'] ??= bin2hex(random_bytes(32));
         $customer['logout_token'] = $_SESSION['logout_token'];
+        $customer['cart_token'] = $_SESSION['cart_token'];
         return $customer;
     }
 
