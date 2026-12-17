@@ -22,7 +22,7 @@ Za Android je pripravljen [API za katalog, račun, nakup in zgodovino naročil](
 
 ## Lokalni zagon
 
-Potrebujeta PHP 8.2 ali novejši z razširitvijo `pdo_mysql` in MySQL 8. Vse ukaze zaženita v korenu repozitorija. Če že imata delujočo povezavo v `web/config/local.php`, preskočita na drugi korak.
+Potrebujeta PHP 8.2 ali novejši z razširitvama `pdo_mysql` in `zlib` ter MySQL 8. Za [slikovno CAPTCHA pri registraciji](docs/14-captcha.md) ne potrebujeta zunanjega računa ali ključa. Vse ukaze zaženita v korenu repozitorija. Če že imata delujočo povezavo v `web/config/local.php`, preskočita na drugi korak.
 
 1. Če sta bazo `zrno` že ustvarila v Workbenchu, za lokalni Apache na Ubuntuju uporabita naslednji ukaz.
 
@@ -44,7 +44,15 @@ Za Apache uporabita kot `DocumentRoot` samo `web/public`. Pot do projekta, ime g
 
 ## Preizkus
 
-V korenu projekta zaženita `bash tests/database.sh`. Skripta zažene ločen strežnik MySQL v začasni mapi in preveri bazo, katalog, račune strank ter nakup na spletu in prek API-ja. Po koncu odstrani testne podatke. Lokalna baza `zrno` ostane nespremenjena.
+Za celoten samodejni preizkus na Ubuntuju zaženita naslednji ukaz brez `sudo`.
+
+```sh
+bash tests/database.sh --all
+```
+
+Skripta preveri PHP in bazo, nato zažene ločen Apache ter pošlje zahteve trgovini in API-ju. Za spletni del potrebuje Apache z modulom PHP, OpenSSL in Python 3. Z ukazom `bash tests/database.sh` izvedeta samo preizkuse PHP in baze. Oba načina uporabljata začasno instanco MySQL in po koncu odstranita testne podatke. Lokalna baza `zrno` ostane nespremenjena.
+
+V [poročilu o preizkusih](docs/PREIZKUSI-2026-12-17.md) so rezultati, ločen preizkus v Firefoxu in odprte težave lokalne namestitve.
 
 ## Delo v paru
 

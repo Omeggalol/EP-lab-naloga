@@ -1,0 +1,416 @@
+"""Spletni preizkusi na ločeni instanci iz tests/database.sh --all."""
+
+import base64
+import concurrent.futures
+import html
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import ssl
+import subprocess
+import sys
+import urllib.parse
+
+tmp = Path(sys.argv[1])
+if not __debug__ or os.getenv('ZRNO_DB_NAME') != 'zrno_http_test' or not tmp.match('/tmp/zrno-test.*'):
+    raise SystemExit('Uporabi bash tests/database.sh --all brez izklopa assert.')
+tls = ssl.create_default_context(cafile=str(tmp / 'test.crt'))
+requests = []
+creds = {'email': 'ana@example.test', 'password': 'Test-kava-365'}
+other = dict(creds, email='druga@example.test')
+personal = dict(first_name='Živa', last_name='Novak', street='Testna ulica',
+                house_number='3', postal_code='1000')
+
+
+def req(path, session=None, method='GET', body=None, status=200, https=True, extra=None):
+    """Preveri status in obliko odgovora brez samodejnega sledenja preusmeritvam."""
+    api = '/api/' in path
+    if https:
+        con = http.client.HTTPSConnection('127.0.0.1', int(sys.argv[2]), context=tls, timeout=10)
+    else:
+        con = http.client.HTTPConnection('127.0.0.1', int(sys.argv[3]), timeout=10)
+    headers = dict(extra or {})
+    if session:
+        headers['Cookie'] = session
+    if isinstance(body, dict):
+        if api:
+            body = json.dumps(body).encode()
+            headers['Content-Type'] = 'application/json; charset=utf-8'
+        else:
+            body = urllib.parse.urlencode(body).encode()
+            headers['Content-Type'] = 'application/x-www-form-urlencoded'
+    try:
+        con.request(method, path, headers=headers, body=body)
+        response = con.getresponse()
+        data = response.read()
+    finally:
+        con.close()
+    if status is not None:
+        assert response.status == status, (method, path, response.status, status, data[:70])
+    mime = response.getheader('Content-Type', '')
+    if api:
+        assert 'application/json' in mime, path
+        data = json.loads(data)
+        if 'coffees' not in path:
+            assert 'no-store' in response.getheader('Cache-Control', '')
+        if response.status >= 400:
+            assert set(data) == {'code', 'message'}
+    elif not mime.startswith('image/'):
+        data = data.decode()
+    requests.append(https)
+    return data, response
+
+
+def page(*args, **kwargs):
+    return req(*args, **kwargs)[0]
+
+
+def cookie(response):
+    value = response.headers.get_all('Set-Cookie')[-1]
+    assert all(attr in value.lower() for attr in ('secure', 'httponly', 'samesite=lax'))
+    assert value.startswith('ZRNOSESSID=')
+    return value.split(';')[0]
+
+
+def field(form, name):
+    return re.search('name="' + name + '" value="([^"]+)"', form).group(1)
+
+
+def token(content, action):
+    form = content.split('action="' + action + '"', 1)[1].split('</form>')[0]
+    return field(form, 'csrf_token')
+
+
+def catalog():
+    cards = page('/', https=False)
+    links = re.findall(r'href="(\?coffee=[^"]+)"', cards)
+    coffees = page('/api/coffees')
+    assert len(set(links)) == len(coffees) == 30
+    assert len({c['id'] for c in coffees}) == 30
+    for link, coffee in zip(links, coffees):
+        detail = page('/api/coffees/' + str(coffee['id']))
+        assert all(detail[key] == value for key, value in coffee.items())
+        product = html.unescape(page('/' + link))
+        assert '<h1>' + coffee['name'] + '</h1>' in product
+        assert detail['description'] and detail['description'] in product
+        assert coffee['priceEur'].replace('.', ',') + ' €' in product
+        assert detail['images']
+        for image in detail['images']:
+            assert image['path'] in product and image['alt_text'] in product
+            assert page('/' + image['path']).startswith(b'\xff\xd8\xff')
+    for roast in ('svetlo', 'srednje', 'temno'):
+        filtered = page('/?roast=' + roast)
+        assert filtered.count('class="card"') == sum(c['roast'] == roast for c in coffees)
+    for sort in ('low', 'high'):
+        prices = re.findall(r'<strong>([\d,]+) €', page('/?sort=' + sort))
+        cents = [int(p.replace(',', '')) for p in prices]
+        assert len(cents) == 30 and cents == sorted(cents, reverse=sort == 'high')
+    results = page('/?q=lavazza+-forte&sort=name')
+    assert 'Lavazza Qualità Oro' in results and 'Gusto Forte' not in results
+    assert 'Ni zadetkov' in page('/?q=neobstojecakava')
+    for query in ('sort=test', 'roast=test', 'q=' + 'a' * 101):
+        page('/?' + query, status=400)
+    for path in ('/?coffee=ni-kave', '/index.php/neznano', '/api/coffees/0', '/api/coffees/999'):
+        page(path, status=404)
+    assert req('/api/coffees', method='POST', status=405)[1].getheader('Allow') == 'GET'
+    print('Katalog, podrobnosti in slike vseh 30 kav ter iskanje in filtri so v redu.')
+
+
+def captcha_fields(content, session):
+    """Le testni odjemalec prebere svojo začasno sejo. Aplikacija rešitve ne izda."""
+    cid = field(content, 'captcha_id')
+    image = re.search('data:image/png;base64,([^"]+)', content).group(1)
+    assert base64.b64decode(image, validate=True).startswith(b'\x89PNG\r\n\x1a\n')
+    answer = subprocess.check_output([
+        'php', '-d', f'session.save_path={tmp}/sessions', '-r',
+        'session_name("ZRNOSESSID"); session_id($argv[1]); session_start(["read_and_close"=>true]); '
+        'echo $_SESSION["captchas"][$argv[2]]["code"] ?? "";', session.split('=')[1], cid
+    ], text=True)
+    assert re.fullmatch('[0-9]{5}', answer)
+    return dict(captcha_id=cid, captcha=answer, csrf_token=field(content, 'csrf_token'))
+
+
+def registration():
+    path = '/index.php/register'
+    for route in ('register', 'login', 'profile', 'profile/password', 'cart', 'checkout', 'orders?id=123'):
+        url = '/index.php/' + route
+        redirect = req(url, status=302, https=False)[1]
+        assert redirect.getheader('Location') == 'https://localhost:' + sys.argv[2] + url
+        if not route.startswith('orders'):
+            page(url, method='POST', status=403, https=False)
+        if route not in ('register', 'login'):
+            assert req(url, status=303)[1].getheader('Location') == '/index.php/login'
+    form, response = req(path)
+    session = cookie(response)
+    assert 'no-store' in response.getheader('Cache-Control')
+    assert 'captcha.js' in form and 'refresh_captcha' in page('/assets/js/captcha.js')
+    fields = dict(personal, **creds, password_confirmation=creds['password'])
+    first = dict(fields, **captcha_fields(form, session))
+    page(path, session, 'POST', dict(first, csrf_token=''), 403)
+    fresh = page(path, session, 'POST', dict(first, refresh_captcha='1'))
+    assert 'Testna ulica' in fresh and creds['password'] not in fresh
+    assert field(fresh, 'captcha_id') != first['captcha_id']
+    assert 'Koda je napačna' in page(path, session, 'POST', first, 422)
+    # Prazna, nepravilna, manjkajoča, dvakrat uporabljena in tuja koda.
+    for case in ('blank', 'wrong', 'missing', 'array', 'other'):
+        valid = dict(fields, **captcha_fields(page(path, session), session))
+        data = valid.copy()
+        correct = data.pop('captcha')
+        if case == 'blank':
+            data['captcha'] = ''
+        elif case == 'wrong':
+            data['captcha'] = '00000' if correct != '00000' else '11111'
+        elif case == 'array':
+            data['captcha[]'] = correct
+        elif case == 'other':
+            second, header = req(path)
+            data.update(captcha_fields(second, cookie(header)))
+            data['csrf_token'] = valid['csrf_token']
+        error = page(path, session, 'POST', data, 422)
+        assert 'Koda je napačna' in error and creds['password'] not in error
+        if case != 'other':
+            assert 'Koda je napačna' in page(path, session, 'POST', valid, 422)
+    invalid = dict(fields, **captcha_fields(page(path, session), session))
+    error = page(path, session, 'POST', dict(invalid, street='<ulica>'), 422)
+    assert '&lt;ulica&gt;' in error and creds['password'] not in error
+    page(path, session, 'POST', invalid, 422)
+    page('/api/login', None, 'POST', creds, 401)
+    for user, duplicate in ((creds, False), (other, False), (creds, True)):
+        form, response = req(path)
+        session = cookie(response)
+        data = dict(fields, **captcha_fields(form, session))
+        data.update(user)
+        if duplicate:
+            assert 'že v uporabi' in page(path, session, 'POST', data, 422)
+            break
+        page(path, session)  # Drugi zavihek.
+        assert req(path, session, 'POST', data, 303)[1].getheader('Location') == path
+        assert 'Registracija je uspela' in page(path, session)
+        page(path, session, 'POST', data, 403)
+    print('HTTPS, dostop, spletna registracija, CAPTCHA in ponovitev obrazca so v redu.')
+
+
+def login_web(shop, user):
+    path = shop + 'login'
+    form, response = req(path)
+    session = cookie(response)
+    data = dict(user, csrf_token=token(form, path))
+    page(path, session, 'POST', user, 403)
+    page(path, session, 'POST', dict(data, password='nepravilno'), 422)
+    logged_in = cookie(req(path, session, 'POST', data, 303)[1])
+    assert logged_in != session
+    return logged_in
+
+
+def accounts():
+    login, profile, logout = '/api/login', '/api/profile', '/api/logout'
+    web_profile = '/index.php/profile'
+    for path in (login, profile, profile + '/password', logout):
+        page(path, method='OPTIONS', status=405)
+    page(login, None, 'POST', other, 403, https=False)
+    page(login, None, 'POST', 'ni JSON', 415)
+    for malformed in ('{', 'null', '[]'):
+        page(login, None, 'POST', malformed, 400, extra={'Content-Type': 'application/json'})
+    page(login, None, 'POST', {}, 400)
+    page(profile, status=401)
+    auth, headers = req(login, None, 'POST', other)
+    mobile = cookie(headers)
+    web = login_web('/index.php/', other)
+    page(login, mobile, 'POST', other, 409)
+    data = page(profile, mobile)
+    assert data['id'] == auth['id'] and data['city'] == 'Ljubljana'
+    assert data['email'] == other['email'] and 'password' not in data and 'password_hash' not in data
+    changes = {'profileToken': data['profileToken']}
+    page(profile, mobile, 'PATCH', {}, 403)
+    page(profile, mobile, 'PATCH', dict(changes, id=1), 400)
+    page(profile, mobile, 'PATCH', dict(changes, email=creds['email']), 409)
+    page(profile, mobile, 'PATCH', dict(changes, postalCode='0000'), 422)
+    updated = page(profile, mobile, 'PATCH', dict(changes, firstName='Špela', postalCode='2000'))
+    assert updated['city'] == 'Maribor' and updated['lastName'] == data['lastName']
+    form = page(web_profile, web)
+    assert 'Špela' in form and re.search(r'value="2000"\s+selected', form)
+    fields = dict(personal, email=other['email'], csrf_token=token(form, web_profile))
+    page(web_profile, web, 'POST', dict(fields, csrf_token=data['profileToken']), 403)
+    page(web_profile, web, 'POST', dict(fields, email=creds['email']), 422)
+    page(web_profile, web, 'POST', fields, 303)
+    assert 'Spremembe so shranjene' in page(web_profile, web)
+    assert page(profile, mobile)['firstName'] == 'Živa'
+
+    new = 'Nova-kava-567'
+    change = dict(passwordToken=data['passwordToken'], currentPassword=other['password'],
+                  newPassword=new, passwordConfirmation=new)
+    endpoint = profile + '/password'
+    page(endpoint, mobile, 'POST', dict(change, currentPassword='napacno'), 422)
+    changed, headers = req(endpoint, mobile, 'POST', change)
+    assert changed['passwordChanged'] and mobile != cookie(headers)
+    page(profile, mobile, status=401)
+    mobile = cookie(headers)
+    page(endpoint, mobile, 'POST', change, 403)
+    page(login, None, 'POST', other, 401)
+    page(login, None, 'POST', dict(other, password=new))
+    password = web_profile + '/password'
+    reset = dict(csrf_token=token(page(password, web), password), current_password=new,
+                 password=other['password'], password_confirmation=other['password'])
+    page(password, web, 'POST', dict(reset, password_confirmation=''), 422)
+    resp = req(password, web, 'POST', reset, 303)[1]
+    assert cookie(resp) != web
+    page(web_profile, web, status=303)
+    web = cookie(resp)
+    assert 'Geslo je spremenjeno' in page(web_profile, web)
+    page(login, None, 'POST', dict(other, password=new), 401)
+    page(logout, mobile, 'POST', {}, 403)
+    assert page(logout, mobile, 'POST', {'logoutToken': auth['logoutToken']})['loggedOut']
+    page(profile, mobile, status=401)
+    path = '/index.php/logout'
+    page(path, web, status=405)
+    page(path, web, 'POST', {}, 403)
+    page(path, web, 'POST', {'csrf_token': token(page('/', web), path)}, 303)
+    page(web_profile, web, status=303)
+    print('Prijava, profil, menjava gesla in odjava na spletu ter prek API-ja so v redu.')
+
+
+def purchases(base):
+    api = base + '/api/'
+    shop = (base or '/index.php') + '/'
+    cart = api + 'cart'
+    coffee = cart + '/items/1'
+    checkout, orders = api + 'checkout', api + 'orders'
+    assert page(cart, status=403, https=False)['code'] == 'https_required'
+    page(cart, status=401)
+    for path in (cart, coffee, orders, checkout):
+        assert req(path, method='OPTIONS', status=405)[1].getheader('Allow')
+    mobile = cookie(req(api + 'login', None, 'POST', creds)[1])
+    web = login_web(shop, creds)
+    assert web != mobile
+    contents = page(cart, mobile)
+    assert contents['items'] == [] and contents['totalEur'] == '0.00'
+    page(checkout, mobile, status=409)
+    key = contents['cartToken']
+    page(coffee, mobile, 'PUT', {'quantity': 3}, 403)
+    for quantity in (0, -1, 65536, '1', 1.5, True, None):
+        page(coffee, mobile, 'PUT', {'quantity': quantity, 'cartToken': key}, 422)
+    put = {'quantity': 2, 'cartToken': key}
+    page(coffee, mobile, 'PUT', put, 403, https=False)
+    page(coffee, mobile, 'PUT', 'ni JSON', 415)
+    for _ in range(2):
+        assert page(coffee, mobile, 'PUT', put)['totalEur'] == '19.80'
+    webpage = page(shop + 'cart', web)
+    assert '19,80 €' in webpage
+    webtoken = token(webpage, shop + 'cart')
+    assert webtoken != key
+    assert page(coffee, mobile, 'DELETE', extra={'X-Cart-Token': key})['items'] == []
+    assert 'Košarica je prazna' in page(shop + 'cart', web)
+    page(coffee, mobile, 'PUT', put)
+    preview = page(checkout, mobile)
+    assert preview['delivery']['name'] == 'Živa Novak' and preview['totalEur'] == '19.80'
+    update = dict(id=1, quantity=3, do='update_cart', csrf_token=webtoken)
+    page(shop + 'cart', web, 'POST', update, 303)
+    assert page(cart, mobile)['totalEur'] == '29.70'
+    stale = {'checkoutToken': preview['checkoutToken']}
+    assert page(orders, mobile, 'POST', stale, 409)['code'] == 'checkout_changed'
+    confirm = {'checkoutToken': page(checkout, mobile)['checkoutToken']}
+    saved = page(orders, mobile, 'POST', confirm, 201)
+    assert saved['totalEur'] == '29.70' and saved['status'] == 'pending'
+    order_id = str(saved['id'])
+    assert '29,70 €' in page(shop + 'orders?id=' + order_id, web)
+    detail = orders + '/' + order_id
+    page(orders, status=401)
+    page(detail, status=401)
+    page(detail, https=False, status=403)
+    assert req(detail, mobile, 'POST', {}, 405)[1].getheader('Allow') == 'GET'
+    assert req(orders, mobile, 'DELETE', status=405)[1].getheader('Allow') == 'GET, POST'
+    own = page(orders + '?customerId=2', mobile)
+    assert own[0]['id'] == saved['id'] and own[0]['statusLabel'] == 'Oddano'
+    assert page(orders, web) == own
+    line = page(detail, mobile)
+    item = line['items'][0]
+    assert line['delivery']['name'] == 'Živa Novak' and item['name'] == 'illy Classico Espresso'
+    assert item['priceEur'] == '9.90' and item['quantity'] == 3
+    assert item['subtotalEur'] == line['totalEur'] == '29.70'
+    assert all(own[0][key] == line[key] for key in own[0])
+    second = cookie(req(api + 'login', None, 'POST', other)[1])
+    assert page(orders + '?customerId=1', second) == []
+    page(shop + 'orders?id=' + order_id, second, status=404)
+    err = page(detail, second, status=404)
+    assert page(orders + '/999999', second, status=404) == err and err['code'] == 'order_not_found'
+    for invalid in ('0', 'abc', '123/4', '-1', '900000000000000000000000'):
+        assert page(orders + '/' + invalid, mobile, status=404) == err
+    assert 'Košarica je prazna' in page(shop + 'cart', web)
+    page(orders, mobile, 'POST', confirm, 403)
+    page(coffee, mobile, 'PUT', put)
+    assert page(cart, mobile, 'DELETE', extra={'X-Cart-Token': key})['items'] == []
+    print('Skupna košarica, nakup, zgodovina in ločitev strank so v redu za', api)
+    return mobile, web
+
+
+def two_tabs(mobile, web):
+    cart = '/index.php/cart'
+    checkout = '/index.php/checkout'
+    key = token(page('/', web), cart)
+    add = dict(id=1, do='add_into_cart', csrf_token=key)
+    page(cart, web, 'POST', dict(add, csrf_token=''), 403)
+    page(cart, web, 'POST', dict(add, id=0), 422)
+    page(cart, web, 'POST', dict(add, id=9999), 422)
+    page(cart, web, 'POST', add, 303)
+    page(cart, web, 'POST', dict(add, id=2), 303)
+    assert '39,80 €' in page(cart, web)
+    remove = dict(add, do='remove_from_cart')
+    page(cart, web, 'POST', remove, 303)
+    assert 'Kava je odstranjena' in page(cart, web)
+    page(cart, web, 'POST', remove, 303)
+    result = page(cart, web)
+    assert 'Kave ni več v košarici' in result and '29,90 €' in result
+    page(cart, web, 'POST', dict(add, do='purge_cart'), 303)
+    assert page('/api/cart', mobile)['items'] == []
+
+    # Ob potrditvi starega obrazca mora novejši ostati veljaven.
+    page(cart, web, 'POST', add, 303)
+    stale = dict(csrf_token=token(page(checkout, web), checkout))
+    update = dict(add, quantity=3, do='update_cart')
+    page(cart, web, 'POST', dict(update, quantity=0), 422)
+    page(cart, web, 'POST', update, 303)
+    current = dict(csrf_token=token(page(checkout, web), checkout))
+    before = len(page('/api/orders', mobile))
+    expired = page(checkout, web, 'POST', stale, 403)
+    assert 'href="/index.php/cart">Nazaj v košarico' in expired
+    assert '29,70 €' in page(cart, web)
+    assert len(page('/api/orders', mobile)) == before
+    page(checkout, web, 'POST', current, 303)
+    assert 'čaka na obdelavo' in page(cart, web)
+    page(checkout, web, 'POST', current, 403)
+    orders = page('/api/orders', mobile)
+    assert len(orders) == before + 1 and orders[0]['totalEur'] == '29.70'
+    assert page('/index.php/orders', web).count('class="order-row"') == len(orders)
+    print('Dva zavihka, ponovni izbris, stari predračun in spletna oddaja so v redu.')
+
+
+def simultaneous(mobile, web):
+    # Samostojni seji iste stranke hkrati potrdita isti nakup.
+    cart = page('/api/cart', mobile)
+    page('/api/cart/items/1', mobile, 'PUT', dict(quantity=2, cartToken=cart['cartToken']))
+    api_data = dict(checkoutToken=page('/api/checkout', mobile)['checkoutToken'])
+    path = '/index.php/checkout'
+    web_data = dict(csrf_token=token(page(path, web), path))
+    orders = '/api/orders'
+    before = len(page(orders, mobile))
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        first = pool.submit(req, orders, mobile, 'POST', api_data, None)
+        second = pool.submit(req, path, web, 'POST', web_data, None)
+        statuses = (first.result()[1].status, second.result()[1].status)
+        assert statuses in ((201, 303), (409, 303)), statuses
+    after = page(orders, mobile)
+    assert len(after) == before + 1 and after[0]['totalEur'] == '19.80'
+    assert page('/api/cart', mobile)['items'] == []
+    print('Sočasna potrditev v dveh sejah je ustvarila eno naročilo.')
+
+
+catalog()
+registration()
+accounts()
+for base in ('', '/index.php', '/trgovina/index.php'):
+    mobile, web = purchases(base)
+two_tabs(mobile, web)
+simultaneous(mobile, web)
+print(f'Preverjenih zahtev {len(requests)} (HTTPS {sum(requests)}, HTTP {requests.count(False)}).')
