@@ -1,6 +1,6 @@
 # REST API za Android
 
-Na veji `feature/shop-api` delujejo katalog, prijava, odjava, profil, košarica in oddaja naročila. Odgovori uporabljajo JSON in UTF-8. Cene se prenašajo kot decimalni nizi v evrih.
+Na veji `feature/shop-api` delujejo katalog, prijava, odjava, profil, košarica, oddaja naročila in zgodovina nakupov. Odgovori uporabljajo JSON in UTF-8. Cene se prenašajo kot decimalni nizi v evrih.
 
 ## Poti, ki jih lahko že uporabiš
 
@@ -19,6 +19,8 @@ Na veji `feature/shop-api` delujejo katalog, prijava, odjava, profil, košarica 
 | DELETE | `/api/cart` | Izprazni košarico |
 | GET | `/api/checkout` | Pripravi predračun in naslov za dostavo |
 | POST | `/api/orders` | Po potrditvi ustvari naročilo |
+| GET | `/api/orders` | Vrne seznam lastnih naročil, od najnovejšega do najstarejšega |
+| GET | `/api/orders/{id}` | Vrne podrobnosti izbranega naročila |
 
 Če ima Apache že nastavljena pravila iz [default-ssl.conf](../infra/apache/default-ssl.conf), lahko uporabiš kratke poti iz tabele. Brez novih pravil dodaj `index.php` pred `/api`, na primer `https://zrno.local/index.php/api/login`. Pri vzdevku za NetBeans je pot `https://localhost/netbeans/EP-lab-naloga/web/public/index.php/api/login`.
 
@@ -204,6 +206,62 @@ Ob uspehu strežnik vrne **HTTP 201**, izprazni košarico in dodeli številko na
 
 [Preizkus z dvema sejama in razlaga za zagovor](12-api-nakup.md)
 
+## Zgodovina naročil (A6)
+
+Za oba klica GET uporabi HTTPS in sejni piškotek `ZRNOSESSID` iz prijave. Telo zahteve je prazno. ID stranke določi strežnik iz seje.
+
+### Seznam naročil
+
+Ob odprtju zaslona **Moja naročila** pokliči `GET /api/orders`. Odgovor HTTP 200 je seznam. Če stranka še nima naročil, dobiš `[]`. Za vsako naročilo prikaži številko, čas, oznako stanja in skupni znesek.
+
+```json
+[
+  {
+    "id": 42,
+    "createdAt": "2026-12-17 12:30:00",
+    "status": "pending",
+    "statusLabel": "Oddano",
+    "totalEur": "19.80"
+  }
+]
+```
+
+`createdAt` je čas oddaje iz baze v obliki `YYYY-MM-DD HH:MM:SS`. Naročila so urejena po padajočem času oddaje. Pri enakem času je prvo naročilo z večjo številko. Za prikaz uporabi `statusLabel`, za razlikovanje [štirih stanj](09-moja-narocila.md) pa `status`.
+
+### Podrobnosti naročila
+
+Ob izbiri vrstice vstavi njen `id` v pot, na primer `GET /api/orders/42`. Isti ID dobiš tudi ob uspešni oddaji naročila. Podrobnosti vsebujejo še naslov za dostavo in kupljene kave.
+
+```json
+{
+  "id": 42,
+  "createdAt": "2026-12-17 12:30:00",
+  "status": "pending",
+  "statusLabel": "Oddano",
+  "totalEur": "19.80",
+  "delivery": {
+    "name": "Ana Kos",
+    "street": "Testna ulica",
+    "houseNumber": "12a",
+    "postalCode": "1000",
+    "city": "Ljubljana"
+  },
+  "items": [
+    {
+      "coffeeId": 1,
+      "name": "illy Classico Espresso",
+      "quantity": 2,
+      "priceEur": "9.90",
+      "subtotalEur": "19.80"
+    }
+  ]
+}
+```
+
+Prikaži ime kave, ceno na kos in naslov iz tega odgovora. Ohranijo se tudi po spremembah v katalogu ali profilu. Stanje naročila je vedno trenutno. Ob HTTP 401 ponudi prijavo. Če je številka neveljavna, naročilo ne obstaja ali pripada drugi stranki, dobiš HTTP 404 in `order_not_found`.
+
+[Preizkus zgodovine s curl in razlaga za zagovor](13-api-narocila.md)
+
 ## Katalog
 
 Primer odgovora na `GET /api/coffees/1` je prikazan spodaj.
@@ -223,12 +281,3 @@ Primer odgovora na `GET /api/coffees/1` je prikazan spodaj.
 Seznam vrne tabelo objektov s polji `id`, `name`, `origin`, `roast`, `weightGrams` in `priceEur`. Podrobnosti dodajo `description` in `images`. Vsaka slika ima `path` in `alt_text`. Pot slike je relativna glede na osnovni spletni naslov Zrna.
 
 Za manjkajočo ali neaktivno kavo API vrne `404`. Za drugo metodo na obeh poteh vrne `405` in glavo `Allow: GET`. Napake imajo polji `code` in `message`.
-
-## Načrtovane poti
-
-Za Android ostaja še pregled zgodovine naročil (A6).
-
-| Metoda | Pot | Namen |
-| --- | --- | --- |
-| GET | `/api/orders` | Pregled lastnih naročil |
-| GET | `/api/orders/{id}` | Podrobnosti lastnega naročila |

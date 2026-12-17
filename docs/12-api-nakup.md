@@ -48,7 +48,7 @@ printf '{"checkoutToken":"%s"}' "$zeton" | \
 unset zeton
 ```
 
-Ob uspehu dobiš številko naročila, stanje `pending` in skupni znesek. Osveži spletno košarico, ki je zdaj prazna. Pod **Moja naročila** poišči isto številko. Za konec se odjavi še v [terminalu](10-api-prijava.md).
+Ob uspehu dobiš številko naročila, stanje `pending` in skupni znesek. Osveži spletno košarico, ki je zdaj prazna. Pod **Moja naročila** poišči isto številko. Pred [odjavo v terminalu](10-api-prijava.md) lahko preveriš še [zgodovino naročil prek API-ja](13-api-narocila.md).
 
 Za preizkus zastarelega predračuna pred potrditvijo v brskalniku še enkrat spremeni količino. Pričakuj HTTP 409 in `checkout_changed`. Stranka mora pregledati nov predračun in se ponovno odločiti za oddajo.
 

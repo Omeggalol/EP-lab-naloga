@@ -32,7 +32,8 @@ if (isset(CustomerApiController::METHODS[$path])) {
     CustomerApiController::handle($method, $path, $https, file_get_contents('php://input'));
     return;
 }
-if (isset(CartApiController::METHODS[$path]) || str_starts_with($path, 'api/cart/')) {
+if (isset(CartApiController::METHODS[$path]) || str_starts_with($path, 'api/cart/')
+    || str_starts_with($path, 'api/orders/')) {
     CartApiController::handle($method, $path, $https, file_get_contents('php://input'));
     return;
 }

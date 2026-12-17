@@ -37,7 +37,7 @@ class OrderDB extends AbstractDB {
 
         $order = $rows[0];
         $order['items'] = parent::query(
-            "SELECT coffee_name, quantity, unit_price_eur,
+            "SELECT coffee_id, coffee_name, quantity, unit_price_eur,
                     CAST(quantity * unit_price_eur * 100 AS UNSIGNED) AS subtotal_cents
              FROM order_items WHERE order_id = :id ORDER BY coffee_name, coffee_id",
             ['id' => $order['id']]

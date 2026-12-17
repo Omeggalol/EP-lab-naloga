@@ -9,7 +9,7 @@ Trgovina prikazuje aktivne kave iz MySQL. Glej [načrt dela](NACRT.md), [podatko
 
 Za preizkus računa stranke sledita navodilom za [registracijo](docs/03-registracija.md), [prijavo in odjavo](docs/04-prijava.md), [urejanje profila](docs/05-profil.md) in [spremembo gesla](docs/06-geslo.md). Po prijavi lahko preizkusita še [košarico](docs/07-kosarica.md), [predračun in oddajo naročila](docs/08-zakljucek-nakupa.md) ter [zgodovino naročil](docs/09-moja-narocila.md).
 
-Za Android je pripravljen [API za katalog, račun in nakup](docs/API.md). Stranko za preizkus najprej registrirajta v spletni trgovini na istem strežniku. Nato preizkusita [prijavo s curl](docs/10-api-prijava.md), [urejanje profila](docs/11-api-profil.md) ter [skupno košarico in oddajo naročila](docs/12-api-nakup.md).
+Za Android je pripravljen [API za katalog, račun, nakup in zgodovino naročil](docs/API.md). Stranko za preizkus najprej registrirajta v spletni trgovini na istem strežniku. Nato preizkusita [prijavo s curl](docs/10-api-prijava.md), [urejanje profila](docs/11-api-profil.md), [skupno košarico in oddajo naročila](docs/12-api-nakup.md) ter [seznam in podrobnosti naročil](docs/13-api-narocila.md).
 
 | Mapa | Vsebina |
 | --- | --- |
