@@ -31,6 +31,7 @@ Listen 127.0.0.1:$httpsp
 LoadModule mpm_prefork_module /usr/lib/apache2/modules/mod_mpm_prefork.so
 LoadModule authz_core_module /usr/lib/apache2/modules/mod_authz_core.so
 LoadModule dir_module /usr/lib/apache2/modules/mod_dir.so
+LoadModule env_module /usr/lib/apache2/modules/mod_env.so
 LoadModule rewrite_module /usr/lib/apache2/modules/mod_rewrite.so
 LoadModule ssl_module /usr/lib/apache2/modules/mod_ssl.so
 LoadModule socache_shmcb_module /usr/lib/apache2/modules/mod_socache_shmcb.so
@@ -51,6 +52,7 @@ Alias /trgovina/ "$tmp/web/public/"
 CONF
 sed -e "s|\*:80>|127.0.0.1:$httpp>|g;s|\*:443>|127.0.0.1:$httpsp>|g" \
     -e "s|/var/www/zrno|$tmp|g;s|/etc/apache2/ssl/zrno|$tmp/test|g;s|zrno.local|localhost|g" \
+    -e "s|SetEnv ZRNO_HTTPS_HOST localhost$|SetEnv ZRNO_HTTPS_HOST localhost:$httpsp|" \
     infra/apache/{000-default.conf,default-ssl.conf} >> "$tmp/httpd.conf"
 export ZRNO_HTTPS_HOST="localhost:$httpsp"
 apache2 -f "$tmp/httpd.conf" -t
