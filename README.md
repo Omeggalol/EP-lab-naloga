@@ -80,6 +80,8 @@ openssl x509 -in infra/apache/certs/zrno-uporabnik1.crt -noout -fingerprint -sha
 
 Vrednost za `=` prepišita brez dvopičij. V tabeli `certificates` jo vstavita kot `UNHEX('…')` v `fingerprint_sha256` ob ID-ju ustreznega računa (`user_id`). Vlogo določita v `users.role`. Za preizkus prijave v Firefox potrebujeta tudi osebni izvoz `.pfx`, ki ga zaradi zasebnega ključa hranita zunaj Gita.
 
+Za uvoz testnega potrdila v Firefox odprite **Settings → Privacy & Security → View Certificates → Your Certificates → Import**. Izberite `zrno-admin.pfx` ali `zrno-uporabnik1.pfx`. **Geslo za uvoz obeh testnih datotek je `admin`.** Firefox pri uvozu zahteva samo geslo. Datoteki `.pfx` si posredujta po zasebnem kanalu. Uporabnika in njegovo vlogo v aplikaciji določa povezava v bazi.
+
 ## Preizkus
 
 Za celoten samodejni preizkus na Ubuntuju zaženita naslednji ukaz brez `sudo`.
