@@ -24,11 +24,11 @@ personal = dict(first_name='Živa', last_name='Novak', street='Testna ulica',
                 house_number='3', postal_code='1000')
 
 
-def req(path, session=None, method='GET', body=None, status=200, https=True, extra=None):
+def req(path, session=None, method='GET', body=None, status=200, https=True, extra=None, context=tls):
     """Preveri status in obliko odgovora brez samodejnega sledenja preusmeritvam."""
     api = '/api/' in path
     if https:
-        con = http.client.HTTPSConnection('127.0.0.1', int(sys.argv[2]), context=tls, timeout=10)
+        con = http.client.HTTPSConnection('127.0.0.1', int(sys.argv[2]), context=context, timeout=10)
     else:
         con = http.client.HTTPConnection('127.0.0.1', int(sys.argv[3]), timeout=10)
     headers = dict(extra or {})
@@ -406,6 +406,32 @@ def simultaneous(mobile, web):
     print('Sočasna potrditev v dveh sejah je ustvarila eno naročilo.')
 
 
+def certificates():
+    path = '/index.php/admin'
+    _, redirect = req(path, https=False, status=302)
+    assert redirect.getheader('Location') == f'https://localhost:{sys.argv[2]}{path}'
+    req(path, method='POST', status=405)
+    req(path, status=403, extra={'SSL-Client-Verify': 'SUCCESS', 'SSL-Client-Cert': 'fake'})
+    client = ssl.create_default_context(cafile=str(tmp / 'test.crt'))
+    client.load_cert_chain(tmp / 'client.crt', tmp / 'client.key')
+    req(path, context=client, status=403)  # Veljavno, a še nepovezano potrdilo.
+    socket = tmp / 'mysql.sock'
+    subprocess.run(['php', '-d', f'pdo_mysql.default_socket={socket}',
+                    'database/create-admin.php', tmp / 'client.crt'], check=True)
+    data, response = req(path, context=client)
+    assert 'admin@example.test' in data and 'no-store' in response.getheader('Cache-Control', '')
+    assert not response.getheader('Set-Cookie')
+    req(path, session=web, status=403)
+    for sql in ("UPDATE users SET active=0 WHERE role='admin'",
+                "UPDATE users SET active=1, role='seller' WHERE role='admin'",
+                "UPDATE users SET role='admin' WHERE email='admin@example.test'; "
+                "UPDATE certificates SET revoked_at=NOW()"):
+        subprocess.run(['mysql', '--no-defaults', f'--socket={socket}', '-uroot',
+                        'zrno_http_test', '-e', sql], check=True)
+        req(path, context=client, status=403)
+    print('Preverjeni so prijava administratorja, vloga, aktivnost in preklic potrdila.')
+
+
 catalog()
 registration()
 accounts()
@@ -413,4 +439,5 @@ for base in ('', '/index.php', '/trgovina/index.php'):
     mobile, web = purchases(base)
 two_tabs(mobile, web)
 simultaneous(mobile, web)
+certificates()
 print(f'Preverjenih zahtev {len(requests)} (HTTPS {sum(requests)}, HTTP {requests.count(False)}).')

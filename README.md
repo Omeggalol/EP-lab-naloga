@@ -51,6 +51,7 @@ Potrebujeta PHP 8.2 ali novejši z razširitvama `pdo_mysql` in `zlib` ter MySQL
    sudo install -o root -g root -m 0600 '/pot/do/zrno.key' /etc/apache2/ssl/zrno.key
    sudo install -o root -g root -m 0644 infra/apache/zrno.crt /etc/apache2/ssl/zrno.crt
 
+   sudo install -o root -g root -m 0644 infra/apache/zrno-ca.crt /etc/apache2/ssl/zrno-ca.crt
    sed "s|/var/www/zrno/web/public|$PWD/web/public|g" infra/apache/000-default.conf |
      sudo tee /etc/apache2/sites-available/zrno.conf >/dev/null
    sed "s|/var/www/zrno/web/public|$PWD/web/public|g" infra/apache/default-ssl.conf |
@@ -71,14 +72,7 @@ Potrebujeta PHP 8.2 ali novejši z razširitvama `pdo_mysql` in `zlib` ter MySQL
 
 ### Testni potrdili za osebje
 
-Mapa `infra/apache/certs/` vsebuje javni potrdili testnega administratorja in uporabnika `Uporabnik1`. Ko bosta dodala prijavo osebja, izračunajta prstna odtisa z ukazoma:
-
-```sh
-openssl x509 -in infra/apache/certs/zrno-admin.crt -noout -fingerprint -sha256
-openssl x509 -in infra/apache/certs/zrno-uporabnik1.crt -noout -fingerprint -sha256
-```
-
-Vrednost za `=` prepišita brez dvopičij. V tabeli `certificates` jo vstavita kot `UNHEX('…')` v `fingerprint_sha256` ob ID-ju ustreznega računa (`user_id`). Vlogo določita v `users.role`. Za preizkus prijave v Firefox potrebujeta tudi osebni izvoz `.pfx`, ki ga zaradi zasebnega ključa hranita zunaj Gita.
+Za [prijavo administratorja](docs/15-potrdila.md) po nastavitvi Apacheja v sveži lokalni bazi enkrat zaženita `php database/create-admin.php`. Skripta poveže račun `admin@example.test` z javnim potrdilom `infra/apache/certs/zrno-admin.crt`. Potrdilo `zrno-uporabnik1.crt` uporabita za preizkus zavrnjenega dostopa. Zasebna ključa v datotekah PFX hranita zunaj Gita.
 
 Za uvoz testnega potrdila v Firefox odprite **Settings → Privacy & Security → View Certificates → Your Certificates → Import**. Izberite `zrno-admin.pfx` ali `zrno-uporabnik1.pfx`. **Geslo za uvoz obeh testnih datotek je `admin`.** Firefox pri uvozu zahteva samo geslo. Datoteki `.pfx` si posredujta po zasebnem kanalu. Uporabnika in njegovo vlogo v aplikaciji določa povezava v bazi.
 

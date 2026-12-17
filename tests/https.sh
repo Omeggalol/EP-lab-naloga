@@ -19,6 +19,13 @@ PY
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
     -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" -keyout "$tmp/test.key" -out "$tmp/test.crt" 2>"$tmp/openssl.log" \
     || { cat "$tmp/openssl.log" >&2; exit 1; }
+# Začasna CA podpiše osebno potrdilo, zasebnih ključev projekta ne potrebujemo.
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=TestCA \
+    -keyout "$tmp/ca.key" -out "$tmp/test-ca.crt" 2>>"$tmp/openssl.log"
+openssl req -new -newkey rsa:2048 -nodes -subj /CN=Osebje \
+    -keyout "$tmp/client.key" -out "$tmp/client.csr" 2>>"$tmp/openssl.log"
+openssl x509 -req -in "$tmp/client.csr" -CA "$tmp/test-ca.crt" -CAkey "$tmp/ca.key" \
+    -days 1 -out "$tmp/client.crt"
 cat > "$tmp/httpd.conf" <<CONF
 ServerRoot "$tmp"
 DefaultRuntimeDir "$tmp"

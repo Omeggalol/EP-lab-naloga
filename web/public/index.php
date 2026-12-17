@@ -2,6 +2,7 @@
 
 // Lokalni Apache ne dovoljuje izvedljivega pomnilnika za PCRE JIT.
 ini_set('pcre.jit', '0');
+require_once __DIR__ . '/../controller/staff/AdminController.php';
 require_once __DIR__ . '/../controller/shop/CartController.php';
 require_once __DIR__ . '/../controller/shop/OrderController.php';
 require_once __DIR__ . '/../controller/shop/CoffeeController.php';
@@ -72,6 +73,22 @@ if (isset($accountForms[$path]) || $path === 'logout') {
 }
 
 try {
+    // Osebje se preveri neodvisno od seje stranke.
+    if ($path === 'admin') {
+        if (!in_array($method, ['GET', 'HEAD'], true)) {
+            http_response_code(405);
+            header('Allow: GET, HEAD');
+            return;
+        }
+        if (!$https) {
+            $host = getenv('ZRNO_HTTPS_HOST') ?: 'localhost';
+            header('Location: https://' . $host . BASE_URL . 'index.php/admin');
+            return;
+        }
+        AdminController::index();
+        return;
+    }
+
     // Katalog potrebuje sejo samo, če brskalnik že ima sejni piškotek.
     $customer = null;
     if ($https && (isset($accountForms[$path]) || isset($_COOKIE['ZRNOSESSID']))) {
