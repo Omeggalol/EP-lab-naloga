@@ -32,18 +32,21 @@ require __DIR__ . '/header.php';
     <div class="grid">
         <?php foreach ($coffees as $coffee): ?>
             <?php $params = ['coffee' => $coffee['slug']] + $filters; ?>
-            <a class="card" href="?<?= escape(http_build_query($params)) ?>">
-                <div class="pack">
-                    <?php if (photo($coffee['path'] ?? '')): ?>
-                        <img src="<?= escape($coffee['path']) ?>" alt="<?= escape($coffee['alt_text']) ?>" loading="lazy">
-                    <?php else: ?>
-                        <div class="placeholder">Simbolična slika</div>
-                    <?php endif; ?>
-                </div>
-                <h2><?= escape($coffee['name']) ?></h2>
-                <span><?= escape($coffee['origin']) ?> · <?= weight($coffee['weight_grams']) ?></span>
-                <strong><?= price($coffee['price_eur']) ?></strong>
-            </a>
+            <article class="card">
+                <a href="?<?= escape(http_build_query($params)) ?>">
+                    <div class="pack">
+                        <?php if (photo($coffee['path'] ?? '')): ?>
+                            <img src="<?= escape($coffee['path']) ?>" alt="<?= escape($coffee['alt_text']) ?>" loading="lazy">
+                        <?php else: ?>
+                            <div class="placeholder">Simbolična slika</div>
+                        <?php endif; ?>
+                    </div>
+                    <h2><?= escape($coffee['name']) ?></h2>
+                    <span><?= escape($coffee['origin']) ?> · <?= weight($coffee['weight_grams']) ?></span>
+                    <strong><?= price($coffee['price_eur']) ?></strong>
+                </a>
+                <?php require __DIR__ . '/add-to-cart.php'; ?>
+            </article>
         <?php endforeach; ?>
     </div>
 </section>

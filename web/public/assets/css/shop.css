@@ -48,8 +48,10 @@ button:hover { background: #245e43; }
 
 /* Seznam kav */
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px 20px; }
-.card { color: inherit; text-decoration: none; min-width: 0; overflow-wrap: anywhere; }
-.card:hover h2 { text-decoration: underline; }
+.card { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.card a { color: inherit; text-decoration: none; flex: 1; }
+.card a:hover h2 { text-decoration: underline; }
+.card button { width: 100%; padding: 8px; margin-top: 12px; }
 .pack { aspect-ratio: 4 / 3; border-radius: 12px; background: #f5f3ed; overflow: hidden; }
 .pack img { display: block; width: 100%; height: 100%; padding: 3%; object-fit: contain; mix-blend-mode: multiply; }
 .placeholder {
@@ -69,6 +71,64 @@ strong { display: block; color: #174630; margin-top: 4px; font-size: 19px; }
 dl { display: grid; grid-template-columns: 1fr 1fr; }
 dt, dd { border-top: 1px solid #dedfd6; padding: 10px 0; margin: 0; }
 dd { text-align: right; font-weight: bold; }
+
+/* Košarica */
+.cart { max-width: 960px; margin: auto; }
+.cart-item {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr) auto minmax(100px, auto);
+    gap: 12px 20px;
+    align-items: center;
+    padding: 18px 0;
+    border-bottom: 1px solid #dedfd6;
+}
+.cart-item h2 { margin: 0 0 4px; overflow-wrap: anywhere; }
+.cart-item h2 a { text-decoration: none; }
+.cart-item h2 a:hover { text-decoration: underline; }
+.cart-item span { color: #59685d; font-size: 14px; }
+.cart form, .cart-summary { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cart-item input { width: 95px; padding: 8px; }
+.cart-item button { padding: 8px 14px; }
+.cart .remove { background: transparent; padding: 8px 0; text-decoration: underline; color: #833a2a; }
+.cart strong { text-align: right; margin: 0; overflow-wrap: anywhere; }
+.cart-summary { justify-content: space-between; margin-top: 18px; }
+.cart-summary strong { font-size: 23px; }
+.cart .cart-checkout { justify-content: flex-end; margin-top: 16px; }
+
+/* Predračun */
+.checkout { max-width: 700px; margin: auto; overflow-wrap: anywhere; }
+.checkout h2 { margin: 28px 0 8px; }
+.checkout p { margin: 6px 0; }
+.checkout-item, .checkout form { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.checkout-item { border-bottom: 1px solid #dedfd6; padding: 14px 0; }
+.checkout-item span { display: block; color: #59685d; font-size: 14px; }
+.checkout-item b { white-space: nowrap; }
+.checkout strong { font-size: 23px; text-align: right; margin-top: 16px; }
+.checkout form { margin-top: 24px; }
+
+/* Moja naročila */
+.orders { max-width: 760px; margin: auto; }
+.order-row {
+    display: grid;
+    grid-template-columns: 1fr 120px minmax(110px, auto) auto;
+    align-items: center;
+    gap: 6px 20px;
+    padding: 18px 0;
+    border-bottom: 1px solid #dedfd6;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.order-row:hover b { text-decoration: underline; }
+.order-row strong { margin: 0; text-align: right; }
+.order-row time { display: block; color: #59685d; font-size: 14px; }
+.order-status { justify-self: start; padding: 4px 12px; border-radius: 20px; font-size: 14px; font-weight: 600; }
+.order-status.pending { color: #785214; background: #faf0d7; }
+.order-status.confirmed { color: #174630; background: #e1eee4; }
+.order-status.cancelled { color: #922e1c; background: #fff0e9; }
+.order-status.reversed { color: #514561; background: #eee9f4; }
+.order-detail { margin-top: 24px; }
+.order-detail h1 { margin: 14px 0; }
+.order-info { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 
 /* Registracija, prijava in profil */
 .account { max-width: 640px; margin: auto; }
@@ -92,9 +152,9 @@ dd { text-align: right; font-weight: bold; }
 .account label { display: grid; align-content: start; gap: 5px; font-size: 15px; }
 .account .wide { grid-column: 1 / -1; }
 .account p { margin: 0 0 20px; color: #59685d; font-size: 15px; }
-.account .notice { padding: 12px 16px; border-radius: 8px; }
-.account .valid { color: #174630; background: #e1eee4; }
-.account .invalid { color: #922e1c; background: #fff0e9; }
+.notice { padding: 12px 16px; border-radius: 8px; }
+.notice.valid { color: #174630; background: #e1eee4; }
+.notice.invalid { color: #922e1c; background: #fff0e9; }
 .account small { color: #922e1c; font-size: 14px; }
 .account small:empty { display: none; }
 .account label:has(small:not(:empty)) :is(input, select) { border-color: #b9422a; }
@@ -110,13 +170,23 @@ dd { text-align: right; font-weight: bold; }
     .grid { grid-template-columns: repeat(2, 1fr); gap: 22px 12px; }
     h2 { font-size: 16px; }
     .detail { grid-template-columns: 1fr; gap: 24px; }
+    .cart-item { grid-template-columns: 68px minmax(0, 1fr) auto; gap: 12px; }
+    .cart-item form { grid-row: 2; grid-column: 1 / -1; gap: 10px; }
+    .cart-item strong { max-width: 28vw; font-size: 17px; }
+    .cart-item input { width: 84px; }
+    .cart-item button { padding-inline: 10px; }
 }
 @media (max-width: 540px) {
     header nav { font-size: 14px; column-gap: 12px; }
+    .order-row { grid-template-columns: 1fr auto auto; gap: 8px 12px; }
+    .order-row strong { font-size: 17px; }
+    .order-row .order-status { grid-row: 2; grid-column: 1 / -1; }
     .account fieldset { grid-template-columns: 1fr; }
     .account input, .account select { font-size: 16px; }
     .account button { width: 100%; }
     .profile-actions { flex-direction: column; gap: 12px; }
+    .checkout form { flex-direction: column-reverse; }
+    .checkout button, .cart-checkout button { width: 100%; }
 }
 @media (max-width: 370px) {
     #filters { grid-template-columns: 1fr 1fr; }
