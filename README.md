@@ -64,6 +64,17 @@ Potrebujeta PHP 8.2 ali novejši z razširitvijo `pdo_mysql` in MySQL 8. Vse uka
    curl --cacert infra/apache/zrno-ca.crt -I https://zrno.local/
    ```
 
+### Testni potrdili za osebje
+
+Mapa `infra/apache/certs/` vsebuje javni potrdili testnega administratorja in uporabnika `Uporabnik1`. Ko bosta dodala prijavo osebja, izračunajta prstna odtisa z ukazoma:
+
+```sh
+openssl x509 -in infra/apache/certs/zrno-admin.crt -noout -fingerprint -sha256
+openssl x509 -in infra/apache/certs/zrno-uporabnik1.crt -noout -fingerprint -sha256
+```
+
+Vrednost za `=` prepišita brez dvopičij. V tabeli `certificates` jo vstavita kot `UNHEX('…')` v `fingerprint_sha256` ob ID-ju ustreznega računa (`user_id`). Vlogo določita v `users.role`. Za preizkus prijave v Firefox potrebujeta tudi osebni izvoz `.pfx`, ki ga zaradi zasebnega ključa hranita zunaj Gita.
+
 ## Preizkus
 
 V korenu projekta zaženita `bash tests/database.sh`. Skripta zažene ločen strežnik MySQL v začasni mapi, preveri bazo, katalog in račune strank ter po koncu odstrani testne podatke. Lokalna baza `zrno` ostane nespremenjena.
