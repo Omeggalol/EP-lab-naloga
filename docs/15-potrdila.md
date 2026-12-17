@@ -38,8 +38,12 @@ Primerjaj odtis z izpisom `openssl x509 -in infra/apache/certs/zrno-admin.crt -n
 
 1. **Apache** ob vzpostavitvi HTTPS preveri predloženo osebno potrdilo s pomočjo CA Zrno. Brskalnik pri tem dokaže, da ima pripadajoči zasebni ključ. Ker si katalog in osebje delita naslov, [nastavitev](../infra/apache/default-ssl.conf) uporablja `SSLVerifyClient optional`. Brskalnik lahko že pri obisku kataloga ponudi izbiro potrdila. Obiskovalec jo lahko preskoči in še vedno nakupuje.
 2. **Usmerjevalnik** v [index.php](../web/public/index.php) za pot `admin` dovoli GET in HEAD ter HTTP preusmeri na HTTPS. To stori pred obdelavo seje kupca.
-3. **Krmilnik** [AdminController](../web/controller/staff/AdminController.php) zahteva Apachejev rezultat `SSL_CLIENT_VERIFY = SUCCESS`. Iz `SSL_CLIENT_CERT` s funkcijo [openssl_x509_fingerprint](https://www.php.net/manual/en/function.openssl-x509-fingerprint.php) izračuna SHA-256. Argument `true` vrne 32 bajtov za stolpec `BINARY(32)`. Podatka posreduje [mod_ssl](https://httpd.apache.org/docs/2.4/mod/mod_ssl.html#ssloptions) prek `StdEnvVars` in `ExportCertData`.
+3. **Krmilnik** [StaffController](../web/controller/staff/StaffController.php) zahteva Apachejev rezultat `SSL_CLIENT_VERIFY = SUCCESS`. Iz `SSL_CLIENT_CERT` s funkcijo [openssl_x509_fingerprint](https://www.php.net/manual/en/function.openssl-x509-fingerprint.php) izračuna SHA-256. Argument `true` vrne 32 bajtov za stolpec `BINARY(32)`. Podatka posreduje [mod_ssl](https://httpd.apache.org/docs/2.4/mod/mod_ssl.html#ssloptions) prek `StdEnvVars` in `ExportCertData`.
 4. **Model** [CertificateDB](../web/model/CertificateDB.php) po odtisu poišče nepreklicano potrdilo in prek `user_id` preveri, ali je račun aktiven in ima vlogo `admin`. Tako tudi veljavno potrdilo uporabnika Uporabnik1 samo po sebi ne odpre administracije.
 5. **Pogled** [admin.php](../web/view/staff/admin.php) prikaže ime in e-pošto ali splošno zavrnitev. Ob naslednji zahtevi se preverjanje ponovi. Odjava iz trgovine ne izbriše izbire potrdila v brskalniku.
 
 Preizkusi z `bash tests/database.sh --all` uporabijo začasno CA, osebno potrdilo, Apache in MySQL. Zajemajo tudi spremembo vloge, deaktivacijo in preklic.
+
+## Prijava prodajalca
+
+[Prodajalec](https://zrno.local/index.php/seller) uporablja enako preverjanje, le da krmilnik zahteva vlogo `seller`. Račun mora biti aktiven in povezan z njegovim osebnim potrdilom. Administrator s svojim potrdilom nima dostopa do te strani. Enako velja v obratni smeri.

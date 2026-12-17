@@ -74,7 +74,7 @@ if (isset($accountForms[$path]) || $path === 'logout') {
 
 try {
     // Osebje se preveri neodvisno od seje stranke.
-    if ($path === 'admin') {
+    if ($path === 'admin' || $path === 'seller') {
         if (!in_array($method, ['GET', 'HEAD'], true)) {
             http_response_code(405);
             header('Allow: GET, HEAD');
@@ -82,10 +82,14 @@ try {
         }
         if (!$https) {
             $host = getenv('ZRNO_HTTPS_HOST') ?: 'localhost';
-            header('Location: https://' . $host . BASE_URL . 'index.php/admin');
+            header('Location: https://' . $host . BASE_URL . 'index.php/' . $path);
             return;
         }
-        AdminController::index();
+        if ($path === 'admin') {
+            AdminController::index();
+        } else {
+            StaffController::seller();
+        }
         return;
     }
 

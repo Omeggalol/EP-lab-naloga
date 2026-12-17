@@ -421,14 +421,22 @@ def certificates():
     data, response = req(path, context=client)
     assert 'admin@example.test' in data and 'no-store' in response.getheader('Cache-Control', '')
     assert not response.getheader('Set-Cookie')
+    req('/index.php/seller', context=client, status=403)
+    req('/index.php/seller', status=403)
     req(path, session=web, status=403)
-    for sql in ("UPDATE users SET active=0 WHERE role='admin'",
-                "UPDATE users SET active=1, role='seller' WHERE role='admin'",
-                "UPDATE users SET role='admin' WHERE email='admin@example.test'; "
-                "UPDATE certificates SET revoked_at=NOW()"):
+
+    def change_account(sql):
         subprocess.run(['mysql', '--no-defaults', f'--socket={socket}', '-uroot',
                         'zrno_http_test', '-e', sql], check=True)
-        req(path, context=client, status=403)
+
+    change_account("UPDATE users SET active=0 WHERE role='admin'")
+    req(path, context=client, status=403)
+    change_account("UPDATE users SET active=1, role='seller' WHERE role='admin'")
+    req(path, context=client, status=403)
+    assert 'admin@example.test' in page('/index.php/seller', context=client)
+    change_account("UPDATE users SET role='admin' WHERE email='admin@example.test'; "
+                   "UPDATE certificates SET revoked_at=NOW()")
+    req(path, context=client, status=403)
     print('Preverjeni so prijava administratorja, vloga, aktivnost in preklic potrdila.')
 
 
