@@ -1,19 +1,17 @@
 # Odprte težave pri nakupu
 
 > [!IMPORTANT]
-> **Vse tri težave smo ponovili 17. 12. 2026. Popravki še čakajo.** Pri vsaki je opisan tudi preizkus, po katerem lahko označimo opravilo kot zaključeno.
+> **Odprti sta še težavi 2 in 3.** Prvo smo odpravili na veji `feature/shop-api` pri povezovanju spletnega nakupa in API-ja.
 
 Pregled se nanaša na [košarico, predračun in oddajo naročila](POROCILO-2026-12-17.md). Za ponavljanje uporabi testni račun in ločeno testno bazo.
 
 ## 1. Sprememba fotografije prekine nakup
 
-- [ ] **Srednja prioriteta** · Pri primerjavi predračunov izloči podatke, ki ne vplivajo na nakup.
+- [x] Odpravljeno in preverjeno v [testu nakupa prek API-ja](../tests/api-cart.php).
 
 **Kako ponoviti.** Odpri predračun. V testni bazi spremeni samo pot do prve fotografije ene od izbranih kav. V odprtem predračunu klikni **Potrdi naročilo**.
 
-**Kaj se zgodi.** Strežnik vrne HTTP 409 in zahteva ponovno potrditev. Stranka vidi enak predračun kot prej.
-
-**Kje popraviti.** [CartDB::getAll()](../web/model/CartDB.php) za prikaz košarice vrne tudi `path` in `slug`. [OrderDB::insert()](../web/model/OrderDB.php) primerja celotna predračuna. V `OrderDB::getPreview()` pripravi postavke brez teh dveh polj, da bosta prikaz in ponovni pregled ob oddaji uporabljala iste podatke.
+**Popravek.** [OrderDB::getPreview()](../web/model/OrderDB.php) iz postavk predračuna izloči pot do slike (`path`) in povezavo do kave (`slug`). Pred tem je že sprememba fotografije sprožila odgovor HTTP 409.
 
 **Preizkus po popravku.** Po zamenjavi slike mora prvi klik ustvariti eno naročilo. Sprememba cene, količine ali naslova mora še vedno zahtevati nov pregled. Umaknjene kave se ne sme naročiti.
 

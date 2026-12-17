@@ -25,7 +25,7 @@ V [primeru s knjigami](../vaje/index%20%281%29.php) obrazec z metodo POST pošlj
 | Odstrani | `remove_from_cart` | Izbriše samo izbrano kavo te stranke. |
 | Izprazni košarico | `purge_cart` | Izbriše vse postavke te stranke. |
 
-Na vajah so bile količine v `$_SESSION["cart"]`. V Zrnu iz seje dobimo ID prijavljene stranke, količine pa preberemo iz MySQL. Zato odjava ohrani vsebino košarice. Iste podatke bo pozneje lahko uporabila tudi mobilna aplikacija.
+Na vajah so bile količine v `$_SESSION["cart"]`. V Zrnu iz seje dobimo ID prijavljene stranke, količine pa preberemo iz MySQL. Zato odjava ohrani vsebino košarice. [API za Android](12-api-nakup.md) uporablja iste vrstice v bazi.
 
 **Zakaj se ponovljena kava pojavi samo enkrat?** Primarni ključ tabele je par `(customer_id, coffee_id)`. Če stranka 7 dvakrat doda kavo 3, prvi klik ustvari vrstico `(7, 3, 1)`. Pri drugem kliku MySQL z `ON DUPLICATE KEY UPDATE` spremeni količino na 2. Druga stranka lahko isto kavo doda neodvisno.
 

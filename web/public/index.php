@@ -8,6 +8,7 @@ require_once __DIR__ . '/../controller/shop/CoffeeController.php';
 require_once __DIR__ . '/../controller/shop/CustomerController.php';
 require_once __DIR__ . '/../controller/api/CoffeeApiController.php';
 require_once __DIR__ . '/../controller/api/CustomerApiController.php';
+require_once __DIR__ . '/../controller/api/CartApiController.php';
 
 header('Content-Type: text/html; charset=UTF-8');
 define('BASE_URL', rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/');
@@ -29,6 +30,10 @@ if ($path === 'api/coffees' || str_starts_with($path, 'api/coffees/')) {
 $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 if (isset(CustomerApiController::METHODS[$path])) {
     CustomerApiController::handle($method, $path, $https, file_get_contents('php://input'));
+    return;
+}
+if (isset(CartApiController::METHODS[$path]) || str_starts_with($path, 'api/cart/')) {
+    CartApiController::handle($method, $path, $https, file_get_contents('php://input'));
     return;
 }
 

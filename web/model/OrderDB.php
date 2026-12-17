@@ -60,6 +60,10 @@ class OrderDB extends AbstractDB {
         if (!$rows || !$cart['canCheckout']) {
             return null;
         }
+        // Fotografija in povezava do kataloga nista del predračuna.
+        foreach ($cart['items'] as $key => $item) {
+            unset($cart['items'][$key]['path'], $cart['items'][$key]['slug']);
+        }
         return ['delivery' => $rows[0], 'items' => $cart['items'], 'totalCents' => $cart['totalCents']];
     }
 

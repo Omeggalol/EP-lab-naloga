@@ -28,11 +28,12 @@ class OrderController {
         ]);
     }
 
-    public static function addForm($customer, $error = '') {
-        $preview = OrderDB::getPreview($customer['id']);
+    // Spletna stran in API si v svoji seji zapomnita prikazani predračun.
+    public static function prepareCheckout($customerId) {
+        $preview = OrderDB::getPreview($customerId);
         if ($preview === null) {
             unset($_SESSION['checkout']);
-            ViewHelper::redirect(CART_URL);
+            return null;
         }
 
         // Žeton pripada točno tistemu predračunu, ki ga je videla stranka.
@@ -42,24 +43,39 @@ class OrderController {
                 'preview' => $preview
             ];
         }
-        echo ViewHelper::render('view/shop/checkout.php', $preview + [
+        return $_SESSION['checkout'];
+    }
+
+    public static function addForm($customer, $error = '') {
+        $checkout = self::prepareCheckout($customer['id']);
+        if ($checkout === null) {
+            ViewHelper::redirect(CART_URL);
+        }
+        echo ViewHelper::render('view/shop/checkout.php', $checkout['preview'] + [
             'customer' => $customer,
-            'token' => $_SESSION['checkout']['token'],
+            'token' => $checkout['token'],
             'error' => $error
         ]);
     }
 
-    public static function add($customer) {
-        $token = filter_input(INPUT_POST, 'csrf_token');
+    public static function takePreview($token) {
         if (!is_string($token) || !isset($_SESSION['checkout'])
             || !hash_equals($_SESSION['checkout']['token'], $token)) {
+            return null;
+        }
+        $preview = $_SESSION['checkout']['preview'];
+        unset($_SESSION['checkout']);
+        return $preview;
+    }
+
+    public static function add($customer) {
+        $preview = self::takePreview(filter_input(INPUT_POST, 'csrf_token'));
+        if ($preview === null) {
             http_response_code(403);
             echo 'Predračun ni več veljaven. Odpri košarico in preveri naročilo.';
             return;
         }
 
-        $preview = $_SESSION['checkout']['preview'];
-        unset($_SESSION['checkout']);
         $orderId = OrderDB::insert($customer['id'], $preview);
         if ($orderId === null) {
             http_response_code(409);

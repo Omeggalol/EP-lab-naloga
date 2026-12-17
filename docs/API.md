@@ -1,6 +1,6 @@
 # REST API za Android
 
-Na veji `feature/shop-api` delujejo katalog, prijava, odjava in urejanje profila. Odgovori uporabljajo JSON in UTF-8. Cene se prenašajo kot decimalni nizi v evrih.
+Na veji `feature/shop-api` delujejo katalog, prijava, odjava, profil, košarica in oddaja naročila. Odgovori uporabljajo JSON in UTF-8. Cene se prenašajo kot decimalni nizi v evrih.
 
 ## Poti, ki jih lahko že uporabiš
 
@@ -13,6 +13,12 @@ Na veji `feature/shop-api` delujejo katalog, prijava, odjava in urejanje profila
 | GET | `/api/profile` | Vrne lastni profil, pošte in žetona za urejanje |
 | PATCH | `/api/profile` | Spremeni izbrana polja in vrne posodobljen profil |
 | POST | `/api/profile/password` | Preveri trenutno geslo in shrani novo |
+| GET | `/api/cart` | Vrne košarico prijavljene stranke in žeton za spremembe |
+| PUT | `/api/cart/items/{coffeeId}` | Doda kavo ali nastavi njeno končno količino |
+| DELETE | `/api/cart/items/{coffeeId}` | Odstrani eno vrsto kave |
+| DELETE | `/api/cart` | Izprazni košarico |
+| GET | `/api/checkout` | Pripravi predračun in naslov za dostavo |
+| POST | `/api/orders` | Po potrditvi ustvari naročilo |
 
 Če ima Apache že nastavljena pravila iz [default-ssl.conf](../infra/apache/default-ssl.conf), lahko uporabiš kratke poti iz tabele. Brez novih pravil dodaj `index.php` pred `/api`, na primer `https://zrno.local/index.php/api/login`. Pri vzdevku za NetBeans je pot `https://localhost/netbeans/EP-lab-naloga/web/public/index.php/api/login`.
 
@@ -117,6 +123,87 @@ Ob uspehu dobiš HTTP 200 in `{"passwordChanged":true}`. **Odjemalec mora shrani
 
 [Preizkus profila s curl in razlaga kode](11-api-profil.md)
 
+## Nakup in skupna košarica (A4 in A5)
+
+Uporabi HTTPS in isti odjemalec s piškotkom `ZRNOSESSID` kot pri prijavi. Pri pošiljanju JSON nastavi `Content-Type: application/json`. Žetoni so v primerih skrajšani.
+
+### 1. Prikaz in osveževanje košarice
+
+Ob odprtju zaslona in ob kliku na **Osveži** pokliči `GET /api/cart`. Primer odgovora za dva kosa ene kave je prikazan spodaj.
+
+```json
+{
+  "items": [
+    {
+      "coffeeId": 1,
+      "name": "illy Classico Espresso",
+      "weightGrams": 250,
+      "active": true,
+      "quantity": 2,
+      "priceEur": "9.90",
+      "subtotalEur": "19.80"
+    }
+  ],
+  "totalEur": "19.80",
+  "canCheckout": true,
+  "cartToken": "84dc…"
+}
+```
+
+Tudi prazna košarica vrne `cartToken`, ki ga potrebuješ za prvo dodajanje. **Ob osvežitvi zamenjaj prikaz z odgovorom strežnika.** Splet in aplikacija bereta isto košarico, vsak v svoji seji. Samodejno osveževanje ni potrebno.
+
+### 2. Dodajanje, spreminjanje in odstranjevanje
+
+Za izbrano kavo uporabi njen `id` iz kataloga. Primer za `PUT /api/cart/items/1` nastavi količino na 2. Če zahtevo ponoviš, ostaneta v košarici dva kosa.
+
+```json
+{"cartToken":"84dc…","quantity":2}
+```
+
+- Za gumb **+** pošlji trenutno količino, povečano za ena. Količina mora biti celo število od 1 do 65535.
+- Za odstranitev uporabi `DELETE /api/cart/items/1`, za praznjenje pa `DELETE /api/cart`. Pošlji glavo `X-Cart-Token` z vrednostjo `cartToken` in prazno telo. API sprejme žeton tudi v objektu JSON.
+- Po vsakem uspešnem PUT ali DELETE dobiš HTTP 200 in celotno trenutno košarico. Če je `active` enak `false`, ponudi samo odstranitev te kave. Njen znesek je izpuščen iz seštevka.
+
+### 3. Predračun in potrditev
+
+Če je `canCheckout` enak `true`, ob kliku na **Zaključi nakup** pokliči `GET /api/checkout`. Odgovor vsebuje `items` in `totalEur` v enaki obliki kot košarica. Dodatno vsebuje spodnji polji.
+
+```json
+{
+  "delivery": {
+    "name": "Ana Kos",
+    "street": "Testna ulica",
+    "houseNumber": "12a",
+    "postalCode": "1000",
+    "city": "Ljubljana"
+  },
+  "checkoutToken": "f70e…"
+}
+```
+
+V dialogu pokaži naslov, izdelke, količine, cene in skupni znesek iz predračuna. Če stranka dialog zapre, košarica ostane. Šele ob kliku na **Potrdi naročilo** pokliči `POST /api/orders` s spodnjim telesom.
+
+```json
+{"checkoutToken":"f70e…"}
+```
+
+Ob uspehu strežnik vrne **HTTP 201**, izprazni košarico in dodeli številko naročila. Prikaži številko in osveži košarico.
+
+```json
+{"id":42,"status":"pending","totalEur":"19.80"}
+```
+
+| HTTP | `code` | Odziv aplikacije |
+| --- | --- | --- |
+| 401 | `not_logged_in` | Ponudi prijavo. |
+| 403 | `invalid_token` | Za spremembe košarice znova pridobi `cartToken`. Pri oddaji preveri košarico in odpri nov predračun. |
+| 404 | `coffee_not_found` | Preveri ID in osveži ponudbo kav. |
+| 409 | `cannot_checkout` | Košarica je prazna ali vsebuje umaknjeno kavo. Osveži košarico. |
+| 409 | `checkout_changed` | Prikaži posodobljen predračun in počakaj, da ga stranka znova potrdi. |
+| 422 | `invalid_quantity` | Popravi količino. Za odstranitev uporabi DELETE. |
+
+[Preizkus z dvema sejama in razlaga za zagovor](12-api-nakup.md)
+
 ## Katalog
 
 Primer odgovora na `GET /api/coffees/1` je prikazan spodaj.
@@ -139,11 +226,9 @@ Za manjkajočo ali neaktivno kavo API vrne `404`. Za drugo metodo na obeh poteh 
 
 ## Načrtovane poti
 
-Te poti še čakajo na izvedbo. Uporabljale bodo sejo prijavljene stranke in isto košarico v bazi kot spletna trgovina.
+Za Android ostaja še pregled zgodovine naročil (A6).
 
 | Metoda | Pot | Namen |
 | --- | --- | --- |
-| GET | `/api/cart` | Trenutna košarica |
-| PUT, DELETE | `/api/cart/items/{coffeeId}` | Nastavi količino ali odstrani izdelek |
-| POST, GET | `/api/orders` | Oddaja naročila in pregled lastnih naročil |
+| GET | `/api/orders` | Pregled lastnih naročil |
 | GET | `/api/orders/{id}` | Podrobnosti lastnega naročila |

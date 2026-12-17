@@ -18,9 +18,9 @@ V [primeru MVC s knjigami](../vaje/mvc%20%281%29.zip) metoda `addForm()` prikaž
 
 | Korak | Koda |
 | --- | --- |
-| GET `index.php/checkout` | [OrderController::addForm()](../web/controller/shop/OrderController.php) pridobi naslov in košarico ter shrani prikazani predračun in njegov žeton v sejo. |
+| GET `index.php/checkout` | [OrderController::addForm()](../web/controller/shop/OrderController.php) pokliče `prepareCheckout()`, ki shrani predračun in žeton v sejo. Enako naredi [API za Android](12-api-nakup.md). |
 | Prikaz | [checkout.php](../web/view/shop/checkout.php) s preprosto zanko `foreach` izpiše kave, količine in zneske. Košarica in predračun uporabljata isti izračun v [CartDB::summary()](../web/model/CartDB.php). |
-| POST `index.php/checkout` | Obrazec pošlje samo [žeton CSRF](POMEMBNO-varnost.md). `OrderController::add()` ga preveri in uporabi ID prijavljene stranke iz seje. |
+| POST `index.php/checkout` | Obrazec pošlje samo [žeton CSRF](POMEMBNO-varnost.md). `takePreview()` preveri in porabi žeton. `OrderController::add()` uporabi ID prijavljene stranke iz seje. |
 | Zapis | [OrderDB::insert()](../web/model/OrderDB.php) znova prebere podatke iz baze in jih primerja s prikazanim predračunom. Po uspehu sledi preusmeritev HTTP 303 na košarico. |
 
 ## Zakaj uporabimo transakcijo

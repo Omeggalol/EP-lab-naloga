@@ -58,6 +58,26 @@ class CartDB extends AbstractDB {
         return $stmt->rowCount() > 0;
     }
 
+    // PUT nastavi končno količino. Ponovitev iste zahteve ne doda novega kosa.
+    public static function setQuantity($customerId, $coffeeId, $quantity) {
+        $stmt = self::getConnection()->prepare(
+            "INSERT INTO cart_items (customer_id, coffee_id, quantity)
+             SELECT :customer_id, id, :quantity FROM coffees WHERE id = :coffee_id AND active = 1
+             ON DUPLICATE KEY UPDATE quantity = :new_quantity"
+        );
+        $stmt->execute([
+            'customer_id' => $customerId, 'coffee_id' => $coffeeId,
+            'quantity' => $quantity, 'new_quantity' => $quantity
+        ]);
+        if ($stmt->rowCount() > 0) {
+            return true;
+        }
+        // MySQL vrne 0 tudi, ko je količina že prava.
+        return !empty(parent::query(
+            'SELECT id FROM coffees WHERE id = :id AND active = 1', ['id' => $coffeeId]
+        ));
+    }
+
     public static function remove($customerId, $coffeeId) {
         parent::modify(
             'DELETE FROM cart_items WHERE customer_id = :customer_id AND coffee_id = :coffee_id',

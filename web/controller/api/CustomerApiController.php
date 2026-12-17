@@ -1,8 +1,8 @@
 <?php
 
-require_once __DIR__ . '/../shop/CustomerController.php';
+require_once __DIR__ . '/ApiController.php';
 
-class CustomerApiController {
+class CustomerApiController extends ApiController {
 
     public const METHODS = [
         'api/login' => ['POST'],
@@ -18,32 +18,9 @@ class CustomerApiController {
     ];
 
     public static function handle($method, $path, $https, $body) {
-        header('Content-Type: application/json; charset=UTF-8');
-        header('Cache-Control: no-store');
-
-        $allowed = self::METHODS[$path];
-        if (!in_array($method, $allowed, true)) {
-            header('Allow: ' . implode(', ', $allowed));
-            self::error(405, 'method_not_allowed', 'Metoda za to pot ni dovoljena.');
+        $data = self::requestData($method, self::METHODS[$path], $https, $body);
+        if ($data === null) {
             return;
-        }
-        if (!$https) {
-            self::error(403, 'https_required', 'Uporabi HTTPS.');
-            return;
-        }
-
-        $data = null;
-        if ($method !== 'GET') {
-            $type = explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0];
-            if (strtolower(trim($type)) !== 'application/json') {
-                self::error(415, 'json_required', 'Pošlji podatke v obliki application/json.');
-                return;
-            }
-            $data = json_decode($body);
-            if (!is_object($data)) {
-                self::error(400, 'invalid_json', 'Pričakovan je objekt JSON.');
-                return;
-            }
         }
 
         try {
@@ -192,10 +169,5 @@ class CustomerApiController {
             return;
         }
         echo json_encode(['passwordChanged' => true]);
-    }
-
-    private static function error($status, $code, $message) {
-        http_response_code($status);
-        echo json_encode(['code' => $code, 'message' => $message], JSON_UNESCAPED_UNICODE);
     }
 }
