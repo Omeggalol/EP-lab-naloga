@@ -1,6 +1,6 @@
 # Predlog REST API-ja
 
-Poti so dogovor za implementacijo. Najprej izdelajta bralni katalog, ki ga Android uporabi za seznam in podrobnosti kave. Odgovori uporabljajo JSON in UTF-8. Cene se prenašajo kot decimalni nizi v evrih.
+Bralni katalog vrača seznam in podrobnosti kav. Preostale poti so dogovor za nadaljnjo implementacijo. Odgovori uporabljajo JSON in UTF-8. Cene se prenašajo kot decimalni nizi v evrih.
 
 | Metoda | Pot | Namen |
 | --- | --- | --- |
@@ -28,4 +28,10 @@ Primer odgovora `GET /api/coffees/1`:
 }
 ```
 
-Za napake naj API vrne ustrezno HTTP kodo in objekt z lastnostma `code` in `message`. Profil, košarica in naročila zahtevajo sejo kupca. Spletni in Android odjemalec predstavljata iste postavke košarice, ki jih hrani baza.
+Seznam vrne tabelo objektov s polji `id`, `name`, `origin`, `roast`, `weightGrams` in `priceEur`. Podrobnosti dodajo `description` in `images`. Vsaka slika ima `path` in `alt_text`. Pot slike je relativna glede na osnovni spletni naslov Zrna.
+
+Za manjkajočo ali neaktivno kavo API vrne `404`. Za drugo metodo na obeh poteh vrne `405` in glavo `Allow: GET`. Napake imajo polji `code` in `message`.
+
+Primera Apache v `infra/apache/` z modulom `rewrite` omogočata krajše poti iz tabele. Pri lokalnem vzdevku brez tega pravila lahko uporabiš `index.php/api/coffees` in `index.php/api/coffees/{id}`.
+
+Profil, košarica in naročila zahtevajo sejo kupca. Spletni in Android odjemalec predstavljata iste postavke košarice, ki jih hrani baza.
