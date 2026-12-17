@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../../model/PostalCodeDB.php';
 require_once __DIR__ . '/../../model/CustomerDB.php';
 require_once __DIR__ . '/../../service/Captcha.php';
+require_once __DIR__ . '/../../service/PersonalData.php';
 require_once __DIR__ . '/../../ViewHelper.php';
 
 class CustomerController {
@@ -301,16 +302,7 @@ class CustomerController {
     }
 
     public static function checkProfileValues(array $data) {
-        $errors = [];
-
-        // Upoštevamo tudi šumnike, dvojna imena in priimke z apostrofom.
-        $namePattern = "/\A\p{L}[\p{L}\p{M} .’'-]{0,79}\z/u";
-        if (!preg_match($namePattern, $data['first_name'])) {
-            $errors['first_name'] = 'Vpiši ime brez številk, dolgo največ 80 znakov.';
-        }
-        if (!preg_match($namePattern, $data['last_name'])) {
-            $errors['last_name'] = 'Vpiši priimek brez številk, dolg največ 80 znakov.';
-        }
+        $errors = PersonalData::checkValues($data);
         if (!preg_match('/\A[^<>\p{Cc}]{1,180}\z/u', $data['street'])
             || !preg_match('/[\p{L}0-9]/u', $data['street'])) {
             $errors['street'] = 'Vpiši ulico z največ 180 znaki.';
@@ -322,10 +314,6 @@ class CustomerController {
         if (!preg_match('/\A[0-9]{1,10}\z/', $code) || PostalCodeDB::get($code) === null) {
             $errors['postal_code'] = 'Izberi pošto s seznama.';
         }
-        if (strlen($data['email']) > 254 || !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = 'Vpiši veljaven e-poštni naslov.';
-        }
-
         return $errors;
     }
 

@@ -195,3 +195,22 @@ dd { text-align: right; font-weight: bold; }
     #filters { grid-template-columns: 1fr 1fr; }
     #filters button { grid-column: 1 / -1; }
 }
+
+/* Administracija */
+.staff { overflow-wrap: anywhere; }
+.staff h2 { margin: 0; }
+.add-seller { padding: 10px 20px; border-radius: 8px; background: #174630; color: white; text-decoration: none; }
+.add-seller:hover { background: #245e43; }
+.seller-row {
+    display: grid;
+    grid-template-columns: 1fr 110px auto 130px;
+    gap: 12px 24px;
+    align-items: center;
+    border-top: 1px solid #dedfd6;
+    padding: 18px 0;
+}
+.seller-row button { width: 100%; padding: 8px 12px; }
+@media (max-width: 640px) {
+    .seller-row { grid-template-columns: 1fr auto; }
+    .seller-row .order-status { justify-self: center; }
+}

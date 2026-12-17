@@ -13,6 +13,7 @@ require_once __DIR__ . '/../controller/api/CartApiController.php';
 
 header('Content-Type: text/html; charset=UTF-8');
 define('BASE_URL', rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/');
+define('ADMIN_URL', BASE_URL . 'index.php/admin');
 define('CART_URL', BASE_URL . 'index.php/cart');
 define('CHECKOUT_URL', BASE_URL . 'index.php/checkout');
 define('ORDERS_URL', BASE_URL . 'index.php/orders');
@@ -74,21 +75,37 @@ if (isset($accountForms[$path]) || $path === 'logout') {
 
 try {
     // Osebje se preveri neodvisno od seje stranke.
-    if ($path === 'admin' || $path === 'seller') {
-        if (!in_array($method, ['GET', 'HEAD'], true)) {
+    $staffPaths = [
+        'seller' => ['GET', 'HEAD'],
+        'admin' => ['GET', 'HEAD'],
+        'admin/profile' => ['GET', 'HEAD', 'POST'],
+        'admin/sellers/add' => ['GET', 'HEAD', 'POST'],
+        'admin/sellers/edit' => ['GET', 'HEAD', 'POST'],
+        'admin/sellers/status' => ['POST']
+    ];
+    if (isset($staffPaths[$path])) {
+        if (!in_array($method, $staffPaths[$path], true)) {
             http_response_code(405);
-            header('Allow: GET, HEAD');
+            header('Allow: ' . implode(', ', $staffPaths[$path]));
             return;
         }
         if (!$https) {
+            if ($method === 'POST') {
+                http_response_code(403);
+                return;
+            }
             $host = getenv('ZRNO_HTTPS_HOST') ?: 'localhost';
-            header('Location: https://' . $host . BASE_URL . 'index.php/' . $path);
+            $url = BASE_URL . 'index.php/' . $path;
+            if ($path === 'admin/sellers/edit' && isset($_GET['id'])) {
+                $url .= '?' . http_build_query(['id' => $_GET['id']]);
+            }
+            header('Location: https://' . $host . $url);
             return;
         }
-        if ($path === 'admin') {
-            AdminController::index();
-        } else {
+        if ($path === 'seller') {
             StaffController::seller();
+        } else {
+            AdminController::handle($path, $method);
         }
         return;
     }

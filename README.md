@@ -76,6 +76,10 @@ Za [prijavo administratorja](docs/15-potrdila.md) po nastavitvi Apacheja v svež
 
 Za uvoz testnega potrdila v Firefox odprite **Settings → Privacy & Security → View Certificates → Your Certificates → Import**. Izberite `zrno-admin.pfx` ali `zrno-uporabnik1.pfx`. **Geslo za uvoz obeh testnih datotek je `admin`.** Firefox pri uvozu zahteva samo geslo. Datoteki `.pfx` si posredujta po zasebnem kanalu. Uporabnika in njegovo vlogo v aplikaciji določa povezava v bazi.
 
+### Administracija
+
+V [administraciji](https://zrno.local/index.php/admin) lahko urediš svoj profil ter dodaš, urediš, deaktiviraš ali ponovno aktiviraš prodajalca. Pri dodajanju izberi javno potrdilo `infra/apache/certs/zrno-uporabnik1.crt`. Nato lahko s pripadajočim PFX preveriš [prijavo prodajalca](https://zrno.local/index.php/seller). [Navodila za preizkus in razlaga MVC](docs/16-administracija.md).
+
 ## Preizkus
 
 Za celoten samodejni preizkus na Ubuntuju zaženita naslednji ukaz brez `sudo`.

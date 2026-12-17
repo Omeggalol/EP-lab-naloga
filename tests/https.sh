@@ -22,10 +22,14 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
 # Začasna CA podpiše osebno potrdilo, zasebnih ključev projekta ne potrebujemo.
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=TestCA \
     -keyout "$tmp/ca.key" -out "$tmp/test-ca.crt" 2>>"$tmp/openssl.log"
-openssl req -new -newkey rsa:2048 -nodes -subj /CN=Osebje \
-    -keyout "$tmp/client.key" -out "$tmp/client.csr" 2>>"$tmp/openssl.log"
-openssl x509 -req -in "$tmp/client.csr" -CA "$tmp/test-ca.crt" -CAkey "$tmp/ca.key" \
-    -days 1 -out "$tmp/client.crt"
+mkdir -p "$tmp/infra/apache"
+cp "$tmp/test-ca.crt" "$tmp/infra/apache/zrno-ca.crt"
+for name in client seller replacement; do
+    openssl req -new -newkey rsa:2048 -nodes -subj "/CN=$name" \
+        -keyout "$tmp/$name.key" -out "$tmp/$name.csr" 2>>"$tmp/openssl.log"
+    openssl x509 -req -in "$tmp/$name.csr" -CA "$tmp/test-ca.crt" -CAkey "$tmp/ca.key" \
+        -days 1 -out "$tmp/$name.crt"
+done
 cat > "$tmp/httpd.conf" <<CONF
 ServerRoot "$tmp"
 DefaultRuntimeDir "$tmp"

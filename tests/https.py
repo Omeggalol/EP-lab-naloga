@@ -406,6 +406,96 @@ def simultaneous(mobile, web):
     print('Sočasna potrditev v dveh sejah je ustvarila eno naročilo.')
 
 
+def administration(client, response):
+    base = '/index.php/admin'
+    add = base + '/sellers/add'
+    profile = base + '/profile'
+    seller = '/index.php/seller'
+    cookie = response.getheader('Set-Cookie')
+    assert cookie.startswith('ZRNOADMIN=') and 'secure' in cookie.lower() and 'httponly' in cookie.lower()
+    session = cookie.split(';')[0]
+    form = page(add, session, context=client)
+    csrf = field(form, 'csrf_token')
+    data = dict(first_name='Črt', last_name='Kovač', email='prodajalec@example.test', csrf_token=csrf)
+
+    def send(url, values, status=303, cert=None):
+        headers = {}
+        body = values
+        if cert:
+            boundary = 'ZrnoTest'
+            parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'
+                     for k, v in values.items()]
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="certificate"; '
+                         f'filename="seller.crt"\r\nContent-Type: application/x-x509-ca-cert\r\n\r\n'
+                         f'{cert}\r\n--{boundary}--\r\n')
+            body = ''.join(parts).encode()
+            headers['Content-Type'] = f'multipart/form-data; boundary={boundary}'
+        content, result = req(url, session, 'POST', body, status, extra=headers, context=client)
+        if status == 303:
+            assert result.getheader('Location') == base
+        return content
+
+    def identity(name):
+        context = ssl.create_default_context(cafile=str(tmp / 'test.crt'))
+        context.load_cert_chain(tmp / (name + '.crt'), tmp / (name + '.key'))
+        return context
+
+    first = identity('seller')
+    second = identity('replacement')
+    crt = (tmp / 'seller.crt').read_text()
+    replacement = (tmp / 'replacement.crt').read_text()
+    req(add, session, status=403)
+    req(profile, session, 'POST', data, 403, https=False)
+    req(profile, session, 'POST', data, 403, context=first)
+    send(profile, dict(data, csrf_token=''), 403)
+    send(add, data, 422)
+    send(add, data, 422, 'invalid')
+    send(add, data, 422, crt + crt)
+    send(add, data, 422, '-----BEGIN CERTIFICATE-----\nAA==\n-----END CERTIFICATE-----')
+    send(add, dict(data, csrf_token='invalid'), 403, crt)
+    send(add, data, 422, (tmp / 'test.crt').read_text())
+    send(add, dict(data, email='admin@example.test'), 422, crt)
+    send(add, dict(data, first_name='<b>'), 422, crt)
+    send(add, dict(data, role='admin'), cert=crt)
+    assert 'Črt Kovač' in page(seller, context=first)
+    req(base, session, status=403, context=first)
+    send(add, dict(data, email='duplicate@example.test'), 422, crt)
+    listing = page(base, session, context=client)
+    assert 'duplicate@example.test' not in listing and 'prodajalec@example.test' in listing
+    edit = re.search(r'href="([^"]+/sellers/edit\?id=\d+)"', listing).group(1)
+    status = edit.replace('/edit?', '/status?')
+    assert 'prodajalec@example.test' in page(edit, session, context=client)
+    req(status, session, context=client, status=405)
+    send(status, dict(active='0'), 403)
+    send(status, dict(active='2', csrf_token=csrf), 400)
+    send(status, dict(active='0', csrf_token=csrf))
+    req(seller, status=403, context=first)
+    send(status, dict(active='1', csrf_token=csrf))
+    send(edit, dict(data, first_name='Maja'))
+    assert 'Maja Kovač' in page(seller, context=first)
+    send(edit, data, 422, (tmp / 'client.crt').read_text())
+    assert 'Maja Kovač' in page(seller, context=first)
+    send(edit, data, cert=replacement)
+    req(seller, status=403, context=first)
+    assert 'Črt Kovač' in page(seller, context=second)
+    send(edit, data, 422, crt)
+    assert 'Črt Kovač' in page(seller, context=second)
+    send(profile, data, 422)
+    send(profile, dict(data, email='bad'), 422)
+    send(profile, dict(data, email='novo@example.test', id=edit.split('=')[1]))
+    assert 'novo@example.test' in page(profile, session, context=client)
+    assert 'prodajalec@example.test' in page(seller, context=second)
+    send(profile, dict(data, email='admin@example.test'))
+    ids = subprocess.check_output(['mysql', '--no-defaults', f'--socket={tmp / "mysql.sock"}',
+                                   '-uroot', 'zrno_http_test', '-Nse',
+                                   "SELECT id FROM users WHERE role IN ('customer', 'admin')"]).split()
+    assert len(ids) >= 2
+    for other in ids:
+        send(base + '/sellers/status?id=' + other.decode(), dict(active='0', csrf_token=csrf), 404)
+        send(base + '/sellers/edit?id=' + other.decode(), data, 404)
+    print('Profil, urejanje, menjava potrdila, deaktivacija in ločitev vlog so preverjeni.')
+
+
 def certificates():
     path = '/index.php/admin'
     _, redirect = req(path, https=False, status=302)
@@ -420,7 +510,7 @@ def certificates():
                     'database/create-admin.php', tmp / 'client.crt'], check=True)
     data, response = req(path, context=client)
     assert 'admin@example.test' in data and 'no-store' in response.getheader('Cache-Control', '')
-    assert not response.getheader('Set-Cookie')
+    administration(client, response)
     req('/index.php/seller', context=client, status=403)
     req('/index.php/seller', status=403)
     req(path, session=web, status=403)
