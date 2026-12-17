@@ -27,7 +27,7 @@ if ($path === 'api/coffees' || str_starts_with($path, 'api/coffees/')) {
 }
 
 $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-if ($path === 'api/login' || $path === 'api/logout') {
+if (isset(CustomerApiController::METHODS[$path])) {
     CustomerApiController::handle($method, $path, $https, file_get_contents('php://input'));
     return;
 }

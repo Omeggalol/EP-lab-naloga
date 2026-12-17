@@ -33,6 +33,7 @@ php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/regi
 php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/login.php
 php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/api-login.php
 php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/profile.php
+php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/api-profile.php
 php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/password.php
 php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/cart.php
 php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/checkout.php

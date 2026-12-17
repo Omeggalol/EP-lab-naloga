@@ -1,6 +1,6 @@
 # REST API za Android
 
-Na veji `feature/shop-api` delujejo katalog, prijava in odjava. Odgovori uporabljajo JSON in UTF-8. Cene se prenašajo kot decimalni nizi v evrih.
+Na veji `feature/shop-api` delujejo katalog, prijava, odjava in urejanje profila. Odgovori uporabljajo JSON in UTF-8. Cene se prenašajo kot decimalni nizi v evrih.
 
 ## Poti, ki jih lahko že uporabiš
 
@@ -10,6 +10,9 @@ Na veji `feature/shop-api` delujejo katalog, prijava in odjava. Odgovori uporabl
 | GET | `/api/coffees/{id}` | Podrobnosti aktivne kave z njenimi slikami |
 | POST | `/api/login` | Ustvari sejo za kupca |
 | POST | `/api/logout` | Konča sejo |
+| GET | `/api/profile` | Vrne lastni profil, pošte in žetona za urejanje |
+| PATCH | `/api/profile` | Spremeni izbrana polja in vrne posodobljen profil |
+| POST | `/api/profile/password` | Preveri trenutno geslo in shrani novo |
 
 Če ima Apache že nastavljena pravila iz [default-ssl.conf](../infra/apache/default-ssl.conf), lahko uporabiš kratke poti iz tabele. Brez novih pravil dodaj `index.php` pred `/api`, na primer `https://zrno.local/index.php/api/login`. Pri vzdevku za NetBeans je pot `https://localhost/netbeans/EP-lab-naloga/web/public/index.php/api/login`.
 
@@ -52,6 +55,68 @@ Napake imajo obliko `{"code":"invalid_credentials","message":"E-poštni naslov a
 
 [Preizkus s curl in razlaga seje za zagovor](10-api-prijava.md)
 
+## Profil stranke (A2)
+
+Po prijavi pri vseh treh zahtevah uporabi HTTPS in isti odjemalec s piškotkom `ZRNOSESSID`. Pri PATCH in POST dodaj glavo `Content-Type: application/json`. V primerih sta žetona skrajšana. V aplikaciji pošlji celotni vrednosti.
+
+### GET /api/profile
+
+Zahteva nima telesa. Strežnik iz seje ugotovi, katera stranka je prijavljena. Primer odgovora HTTP 200 s skrajšanim seznamom pošt je prikazan spodaj.
+
+```json
+{
+  "id": 7,
+  "firstName": "Ana",
+  "lastName": "Kos",
+  "email": "ana@example.test",
+  "street": "Testna ulica",
+  "houseNumber": "12a",
+  "postalCode": "1000",
+  "city": "Ljubljana",
+  "postalCodes": [
+    {"code": "1000", "city": "Ljubljana"},
+    {"code": "2000", "city": "Maribor"}
+  ],
+  "profileToken": "a978…",
+  "passwordToken": "31be…"
+}
+```
+
+### PATCH /api/profile
+
+Pošlji `profileToken` in vsaj eno spremenjeno polje. Dovoljena so `firstName`, `lastName`, `email`, `street`, `houseNumber` in `postalCode`. Vse vrednosti so nizi. Za izbiro pošte uporabi `postalCodes` in pošlji samo izbrani `code` v polju `postalCode`. Strežnik določi kraj.
+
+```json
+{"profileToken":"a978…","houseNumber":"8b","postalCode":"2000"}
+```
+
+Odgovor HTTP 200 ima enako obliko kot pri GET. V tem primeru sta posodobljena hišna številka in pošta, kraj je Maribor. Če stranka spremeni e-pošto, ob naslednji prijavi uporabi nov naslov.
+
+### POST /api/profile/password
+
+Na ločenem obrazcu zahtevaj trenutno geslo in dvakrat novo geslo. Novo geslo mora biti drugačno od trenutnega, dolgo vsaj 8 znakov in največ 72 bajtov. Ohranijo se tudi začetni in končni presledki.
+
+```json
+{
+  "passwordToken": "31be…",
+  "currentPassword": "Test-kava-365",
+  "newPassword": "Novo-testno-geslo-42",
+  "passwordConfirmation": "Novo-testno-geslo-42"
+}
+```
+
+Ob uspehu dobiš HTTP 200 in `{"passwordChanged":true}`. **Odjemalec mora shraniti nov piškotek iz glave `Set-Cookie`.** Stranka ostane prijavljena. Za naslednjo spremembo gesla pridobi nov `passwordToken` z GET.
+
+| HTTP | `code` | Odziv aplikacije |
+| --- | --- | --- |
+| 400 | `invalid_fields` | Preveri imena in tipe polj. Pri PATCH pošlji samo žeton in spremenjena polja. |
+| 401 | `not_logged_in` | Ponudi prijavo. Preveri tudi shranjevanje sejnega piškotka. |
+| 403 | `invalid_token` | Znova naloži profil in uporabi žeton za pravo dejanje. |
+| 409 | `email_taken` | Povej stranki, da je naslov že zaseden. |
+| 422 | `invalid_profile`, `invalid_password` | Prikaži sporočilo iz polja `message`. |
+
+[Preizkus profila s curl in razlaga kode](11-api-profil.md)
+
 ## Katalog
 
 Primer odgovora na `GET /api/coffees/1` je prikazan spodaj.
@@ -78,7 +143,6 @@ Te poti še čakajo na izvedbo. Uporabljale bodo sejo prijavljene stranke in ist
 
 | Metoda | Pot | Namen |
 | --- | --- | --- |
-| GET, PATCH | `/api/profile` | Prikaz in urejanje lastnega profila |
 | GET | `/api/cart` | Trenutna košarica |
 | PUT, DELETE | `/api/cart/items/{coffeeId}` | Nastavi količino ali odstrani izdelek |
 | POST, GET | `/api/orders` | Oddaja naročila in pregled lastnih naročil |

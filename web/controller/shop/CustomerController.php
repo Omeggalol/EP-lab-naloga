@@ -200,10 +200,6 @@ class CustomerController {
             return;
         }
 
-        if (!session_regenerate_id(true)) {
-            throw new RuntimeException('Menjava ID-ja seje ni uspela.');
-        }
-        unset($_SESSION['password_token']);
         $_SESSION['profile_saved'] = 'Geslo je spremenjeno. Ob naslednji prijavi uporabi novo geslo.';
         ViewHelper::redirect(PROFILE_URL);
     }
@@ -217,10 +213,19 @@ class CustomerController {
             $errors['password'] = 'Novo geslo se mora razlikovati od trenutnega.';
         }
 
-        if (!$errors && !CustomerDB::updatePassword($id, $hash, $data['password'])) {
-            $errors['form'] = 'Račun se je medtem spremenil. Poskusi znova.';
+        if ($errors) {
+            return $errors;
         }
-        return $errors;
+        if (!CustomerDB::updatePassword($id, $hash, $data['password'])) {
+            return ['form' => 'Račun se je medtem spremenil. Poskusi znova.'];
+        }
+
+        // Po spremembi gesla tudi Android dobi nov ID seje.
+        if (!session_regenerate_id(true)) {
+            throw new RuntimeException('Menjava ID-ja seje ni uspela.');
+        }
+        unset($_SESSION['password_token']);
+        return [];
     }
 
     public static function registerForm($values = [], $errors = []) {
