@@ -7,17 +7,10 @@ require_once __DIR__ . '/../../model/AdminDB.php';
 
 class SellerController {
 
-    public static function handle($path, $method) {
-        $seller = StaffController::currentUser('seller');
-        if ($seller === null) {
-            http_response_code(403);
-            echo ViewHelper::render('view/staff/seller.php', ['seller' => null]);
-            return;
-        }
-        $token = StaffController::formToken('seller', $seller['id']);
+    public static function handle($path, $method, $seller) {
+        $token = $_SESSION['csrf_token'];
         if ($method === 'POST' && !hash_equals($token, filter_input(INPUT_POST, 'csrf_token') ?: '')) {
-            http_response_code(403);
-            echo 'Obrazec je potekel. Osveži stran in poskusi znova.';
+            ViewHelper::error(403, 'Obrazec je potekel. Osveži stran in poskusi znova.');
             return;
         }
 
@@ -55,8 +48,7 @@ class SellerController {
         if ($id === null && $method !== 'POST') {
             $status = filter_input(INPUT_GET, 'status') ?? '';
             if ($status !== '' && !isset(OrderDB::STATUSES[$status])) {
-                http_response_code(400);
-                echo 'Neveljavno stanje naročila.';
+                ViewHelper::error(400, 'Neveljavno stanje naročila.');
                 return;
             }
             $view['status'] = $status;
@@ -70,8 +62,7 @@ class SellerController {
             if ($method === 'POST') {
                 $next = filter_input(INPUT_POST, 'status');
                 if (!in_array($next, ['confirmed', 'cancelled', 'reversed'], true)) {
-                    http_response_code(400);
-                    echo 'Neveljavno stanje naročila.';
+                    ViewHelper::error(400, 'Neveljavno stanje naročila.');
                     return;
                 }
                 if (SellerDB::changeOrderStatus($id, $next)) {
@@ -90,7 +81,7 @@ class SellerController {
     private static function setActive($section, $id) {
         $active = filter_input(INPUT_POST, 'active');
         if (!in_array($active, ['0', '1'], true)) {
-            http_response_code(400);
+            ViewHelper::error(400, 'Neveljavna izbira.');
             return;
         }
         if ($section === 'customers') {

@@ -61,9 +61,11 @@ Potrebujeta PHP 8.2 ali novejši z razširitvama `pdo_mysql` in `zlib` ter MySQL
    sudo apache2ctl configtest && sudo systemctl reload apache2
    ```
 
-3. Uvozita javno potrdilo `infra/apache/zrno-ca.crt` med zaupanja vredne certifikatne agencije v brskalniku. V Firefoxu je to **Settings → Privacy & Security → View Certificates → Authorities → Import**. Ob uvozu potrdita zaupanje za prepoznavanje spletnih mest. Zbirka XCA in zasebni ključ CA sta potrebna pri izdajanju potrdil in ostaneta zunaj Gita.
+3. Konfiguracija uporablja vrata 443 za trgovino in dodatna vrata 8443 za prijavo osebja. Na javnih straneh brskalnik ne zahteva osebnega potrdila. Apache sam odpre dodatna vrata iz projektne konfiguracije.
 
-4. Odprita [HTTP katalog](http://zrno.local/) in [HTTPS katalog](https://zrno.local/). Klik na registracijo s kataloga HTTP mora odpreti obrazec na `https://zrno.local/index.php/register`. Tudi `curl` lahko preveri HTTPS z javnim potrdilom CA.
+4. Uvozita javno potrdilo `infra/apache/zrno-ca.crt` med zaupanja vredne certifikatne agencije v brskalniku. V Firefoxu je to **Settings → Privacy & Security → View Certificates → Authorities → Import**. Ob uvozu potrdita zaupanje za prepoznavanje spletnih mest. Zbirka XCA in zasebni ključ CA sta potrebna pri izdajanju potrdil in ostaneta zunaj Gita.
+
+5. Odprita [HTTP katalog](http://zrno.local/) in [HTTPS katalog](https://zrno.local/). Klik na registracijo s kataloga HTTP mora odpreti obrazec na `https://zrno.local/index.php/register`. Tudi `curl` lahko preveri HTTPS z javnim potrdilom CA.
 
    ```sh
    curl -I http://zrno.local/index.php/register
@@ -78,7 +80,7 @@ Za uvoz testnega potrdila v Firefox odprite **Settings → Privacy & Security �
 
 ### Administracija
 
-V [administraciji](https://zrno.local/index.php/admin) lahko urediš svoj profil ter dodaš, urediš, deaktiviraš ali ponovno aktiviraš prodajalca. Pri dodajanju izberi javno potrdilo `infra/apache/certs/zrno-uporabnik1.crt`. Nato lahko s pripadajočim PFX preveriš [prijavo prodajalca](https://zrno.local/index.php/seller). [Navodila za preizkus in razlaga MVC](docs/16-administracija.md).
+Po [prijavi s potrdilom](https://zrno.local/index.php/login) lahko v administraciji urediš svoj profil ter dodaš, urediš, deaktiviraš ali ponovno aktiviraš prodajalca. Pri dodajanju izberi javno potrdilo `infra/apache/certs/zrno-uporabnik1.crt`. Nato lahko s pripadajočim PFX preveriš [prijavo prodajalca](https://zrno.local/index.php/login). [Navodila za preizkus in razlaga MVC](docs/16-administracija.md).
 
 ### Prodajalec
 

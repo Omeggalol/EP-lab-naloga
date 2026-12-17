@@ -10,7 +10,7 @@ Na [strani za prijavo](https://zrno.local/index.php/login) pod obrazcem za stran
 4. Kot prodajalec odpri [Naročila](https://zrno.local/index.php/seller). Najprej so prikazana oddana naročila. Klikni vrstico in preveri naslov, količine ter znesek. Potrdi naročilo. Kot stranka osveži **Moja naročila** in preveri novo stanje.
 5. Potrjeno naročilo lahko storniraš. Preklic preizkusi na drugem, še nepotrjenem naročilu. Za preizkus sočasnega dela isto oddano naročilo odpri v dveh zavihkih. V prvem ga potrdi, v drugem poskusi preklic. Pri drugem kliku moraš videti opozorilo in dejansko stanje.
 6. Deaktiviraj kavo in preveri, da je ni več v javnem katalogu. Podrobnosti starih naročil še vedno vsebujejo ime in ceno ob nakupu. Deaktivacija stranke onemogoči dostop do njenega računa ob naslednji zahtevi. Obe spremembi lahko razveljaviš z **Aktiviraj**.
-7. Pri svoji e-pošti klikni **Moj profil**. Spremeniš lahko ime, priimek in e-pošto. Potrdilo ostane povezano z istim ID-jem.
+7. V zgornji pasici klikni **Profil**. Spremeniš lahko ime, priimek in e-pošto. Potrdilo ostane povezano z istim ID-jem.
 
 ## Pravila za naročila
 

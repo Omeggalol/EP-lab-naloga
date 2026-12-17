@@ -6,18 +6,10 @@ require_once __DIR__ . '/../../model/AdminDB.php';
 
 class AdminController {
 
-    public static function handle($path, $method) {
-        $admin = StaffController::currentUser('admin');
-        if ($admin === null) {
-            http_response_code(403);
-            echo ViewHelper::render('view/staff/admin.php', ['admin' => null]);
-            return;
-        }
-
-        $token = StaffController::formToken('admin', $admin['id']);
+    public static function handle($path, $method, $admin) {
+        $token = $_SESSION['csrf_token'];
         if ($method === 'POST' && !hash_equals($token, filter_input(INPUT_POST, 'csrf_token') ?: '')) {
-            http_response_code(403);
-            echo 'Obrazec je potekel. Osveži stran in poskusi znova.';
+            ViewHelper::error(403, 'Obrazec je potekel. Osveži stran in poskusi znova.');
             return;
         }
 
@@ -50,7 +42,7 @@ class AdminController {
     private static function changeStatus($id) {
         $active = filter_input(INPUT_POST, 'active');
         if (!in_array($active, ['0', '1'], true)) {
-            http_response_code(400);
+            ViewHelper::error(400, 'Neveljavna izbira.');
             return;
         }
         AdminDB::setActive($id, $active);

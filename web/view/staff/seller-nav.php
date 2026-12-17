@@ -3,7 +3,7 @@
         <span>Prodajalec</span>
         <b><?= escape($seller['first_name'] . ' ' . $seller['last_name']) ?></b>
     </div>
-    <a href="<?= escape(SELLER_URL) ?>/profile"><?= escape($seller['email']) ?> · Moj profil</a>
+    <span><?= escape($seller['email']) ?></span>
 </div>
 <nav class="seller-nav" aria-label="Prodaja">
     <?php foreach (['orders' => 'Naročila', 'customers' => 'Stranke', 'coffees' => 'Kave'] as $key => $label): ?>

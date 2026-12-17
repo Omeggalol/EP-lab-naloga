@@ -51,12 +51,12 @@ Po prijavi strežnik vrne preusmeritev 303 na katalog. Pri naslednjem GET metoda
 Po prijavi zgoraj desno ob imenu vidiš gumb **Odjava**. Deluje tako na seznamu kav kot na podrobnostih, ker obe strani vključita isti [header.php](../web/view/shop/header.php).
 
 1. Klik na gumb pošlje obrazec z metodo POST na `index.php/logout` prek HTTPS. Odjava spremeni stanje seje, zato navaden obisk povezave z GET vrne HTTP 405 in stranko pusti prijavljeno.
-2. [CustomerController::logout()](../web/controller/shop/CustomerController.php) prebere skriti žeton CSRF. Metoda `endSession()` ga primerja z žetonom v trenutni seji. Manjkajoč ali napačen žeton pomeni odgovor 403. Obstoječa prijava ostane veljavna.
-3. `setcookie()` nastavi piškotku `ZRNOSESSID` čas veljavnosti v preteklosti. Ime, pot in domena se ujemajo s piškotkom, ki ga je brskalnik dobil ob prijavi.
-4. `$_SESSION = []` počisti vrednosti v trenutni zahtevi. `session_destroy()` odstrani shranjeno sejo na strežniku. Tudi če bi brskalnik ponovno poslal stari ID seje, s tem ne bi pridobil prijave.
+2. [CustomerController::logout()](../web/controller/shop/CustomerController.php) preveri skriti žeton CSRF. Manjkajoč ali napačen žeton pomeni odgovor 403. Obstoječa prijava ostane veljavna.
+3. `session_regenerate_id(true)` zamenja ID in izbriše staro sejo. V novi anonimni seji ni podatkov o uporabniku ali veljavnih žetonov prijavljenega računa.
+4. Anonimna seja označi odjavo, da shranjeno potrdilo ob naslednjem obisku prijave ne obnovi dostopa. Pri API-ju odjavo še vedno opravi `endSession()`.
 5. `ViewHelper::redirect(BASE_URL)` vrne HTTP 303. Brskalnik znova odpre katalog z GET. V glavi se prikažeta **Prijava** in **Registracija**.
 
-Odjava konča samo trenutno sejo. Račun in naslov v MySQL ostaneta shranjena. Če si z istim računom prijavljen še v drugem brskalniku, tam prijava ostane veljavna. Drugi zavihki istega brskalnika spremembo pokažejo ob osvežitvi strani ali ob iskanju.
+Odjava konča samo trenutno sejo. Račun in naslov v MySQL ostaneta shranjena. Če si z istim računom prijavljen še v drugem brskalniku, tam prijava ostane veljavna. Skripta `session.js` druge zavihke iste trgovine prek BroadcastChannel obvesti o spremembi prijave. Ti odprejo katalog s trenutnim menijem. Brez JavaScripta je sprememba vidna ob naslednji zahtevi.
 
 ## Preverjanje pred zagovorom
 

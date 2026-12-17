@@ -26,7 +26,7 @@ require __DIR__ . '/header.php';
         </dl>
         <?php if (isset($customer)): ?>
             <?php require __DIR__ . '/add-to-cart.php'; ?>
-        <?php else: ?>
+        <?php elseif (!isset($staff)): ?>
             <p><a href="<?= escape(LOGIN_URL) ?>">Prijavi se</a> za dodajanje v košarico.</p>
         <?php endif; ?>
     </div>

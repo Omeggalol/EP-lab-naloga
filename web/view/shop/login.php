@@ -39,6 +39,12 @@ require __DIR__ . '/header.php';
             <p>Za prodajalce in administratorja</p>
         </div>
     </div>
-    <a class="staff-link" href="<?= escape(STAFF_URL) ?>">Prijava s potrdilom</a>
+    <?php if ($staffError !== ''): ?>
+        <p class="notice invalid" role="alert"><?= escape($staffError) ?></p>
+    <?php endif; ?>
+    <form action="<?= escape(STAFF_URL) ?>" method="post">
+        <input type="hidden" name="csrf_token" value="<?= escape($token) ?>">
+        <button class="staff-link" type="submit">Prijava s potrdilom</button>
+    </form>
 </section>
 <?php require __DIR__ . '/footer.php'; ?>
