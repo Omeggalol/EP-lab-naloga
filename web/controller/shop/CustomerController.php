@@ -8,6 +8,22 @@ class CustomerController {
 
     private const PROFILE_FIELDS = ['first_name', 'last_name', 'street', 'house_number', 'postal_code', 'email'];
 
+    // Spletna trgovina in API uporabljata enake nastavitve seje.
+    public static function startSession() {
+        session_name('ZRNOSESSID');
+        $started = session_start([
+            'use_strict_mode' => true,
+            'cookie_path' => BASE_URL,
+            'cookie_secure' => true,
+            'cookie_httponly' => true,
+            'cookie_samesite' => 'Lax'
+        ]);
+        if (!$started) {
+            throw new RuntimeException('Seje ni mogoče odpreti.');
+        }
+        header('Cache-Control: no-store');
+    }
+
     public static function loginForm($email = '', $error = '') {
         $_SESSION['login_token'] ??= bin2hex(random_bytes(32));
         echo ViewHelper::render('view/shop/login.php', [

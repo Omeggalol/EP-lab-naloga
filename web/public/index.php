@@ -7,6 +7,7 @@ require_once __DIR__ . '/../controller/shop/OrderController.php';
 require_once __DIR__ . '/../controller/shop/CoffeeController.php';
 require_once __DIR__ . '/../controller/shop/CustomerController.php';
 require_once __DIR__ . '/../controller/api/CoffeeApiController.php';
+require_once __DIR__ . '/../controller/api/CustomerApiController.php';
 
 header('Content-Type: text/html; charset=UTF-8');
 define('BASE_URL', rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/');
@@ -26,6 +27,11 @@ if ($path === 'api/coffees' || str_starts_with($path, 'api/coffees/')) {
 }
 
 $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+if ($path === 'api/login' || $path === 'api/logout') {
+    CustomerApiController::handle($method, $path, $https, file_get_contents('php://input'));
+    return;
+}
+
 $accountForms = [
     'register' => REGISTER_URL, 'login' => LOGIN_URL,
     'profile' => PROFILE_URL, 'profile/password' => PASSWORD_URL,
@@ -63,15 +69,7 @@ try {
     // Katalog potrebuje sejo samo, če brskalnik že ima sejni piškotek.
     $customer = null;
     if ($https && (isset($accountForms[$path]) || isset($_COOKIE['ZRNOSESSID']))) {
-        session_name('ZRNOSESSID');
-        session_start([
-            'use_strict_mode' => true,
-            'cookie_path' => BASE_URL,
-            'cookie_secure' => true,
-            'cookie_httponly' => true,
-            'cookie_samesite' => 'Lax'
-        ]);
-        header('Cache-Control: no-store');
+        CustomerController::startSession();
         // Odjava mora delovati tudi ob nedosegljivi bazi.
         if ($path !== 'logout') {
             $customer = CustomerController::currentCustomer();

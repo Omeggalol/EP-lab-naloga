@@ -9,13 +9,15 @@ Trgovina prikazuje aktivne kave iz MySQL. Glej [načrt dela](NACRT.md), [podatko
 
 Za preizkus računa stranke sledita navodilom za [registracijo](docs/03-registracija.md), [prijavo in odjavo](docs/04-prijava.md), [urejanje profila](docs/05-profil.md) in [spremembo gesla](docs/06-geslo.md). Po prijavi lahko preizkusita še [košarico](docs/07-kosarica.md), [predračun in oddajo naročila](docs/08-zakljucek-nakupa.md) ter [zgodovino naročil](docs/09-moja-narocila.md).
 
+Za Android so pripravljeni [API za katalog, prijavo in odjavo](docs/API.md) ter [primer preizkusa prijave s curl](docs/10-api-prijava.md). Stranko za preizkus najprej registrirajta v spletni trgovini na istem strežniku.
+
 | Mapa | Vsebina |
 | --- | --- |
 | `web/` | PHP MVC, pogled trgovine in vstopna točka v `public/` |
 | `database/` | Shema MySQL in vzorčni izdelki |
 | `android/` | Predvideno mesto za Android Studio projekt |
 | `infra/apache/` | Primera nastavitev Apache za HTTP in HTTPS |
-| `docs/` | Razlaga baze, kataloga in računov strank ter osnutek API-ja |
+| `docs/` | Razlaga baze, kataloga, računov strank, nakupa in API-ja |
 | `report/` | Predloga poročila LaTeX |
 
 ## Lokalni zagon
@@ -42,7 +44,7 @@ Za Apache uporabita kot `DocumentRoot` samo `web/public`. Pot do projekta, ime g
 
 ## Preizkus
 
-V korenu projekta zaženita `bash tests/database.sh`. Skripta zažene ločen strežnik MySQL v začasni mapi, preveri bazo, katalog in račune strank ter po koncu odstrani testne podatke. Lokalna baza `zrno` ostane nespremenjena.
+V korenu projekta zaženita `bash tests/database.sh`. Skripta zažene ločen strežnik MySQL v začasni mapi, preveri bazo, katalog, račune strank, nakup ter prijavo in odjavo prek API-ja. Po koncu odstrani testne podatke. Lokalna baza `zrno` ostane nespremenjena.
 
 ## Delo v paru
 
