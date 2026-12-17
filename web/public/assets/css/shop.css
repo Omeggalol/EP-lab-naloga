@@ -139,6 +139,9 @@ dd { text-align: right; font-weight: bold; }
 .login label, .password label { margin-bottom: 18px; }
 .login button { width: 100%; }
 .account button + p { margin-top: 16px; }
+.registration-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.registration-actions button[name="refresh_captcha"] { color: #174630; background: #e1eee4; }
+#captcha img { align-self: center; max-width: 100%; height: auto; border-radius: 8px; }
 .account fieldset {
     display: grid;
     grid-template-columns: 1fr 1fr;

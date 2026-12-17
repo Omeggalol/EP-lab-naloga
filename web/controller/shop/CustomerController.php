@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../../model/PostalCodeDB.php';
 require_once __DIR__ . '/../../model/CustomerDB.php';
+require_once __DIR__ . '/../../service/Captcha.php';
 require_once __DIR__ . '/../../ViewHelper.php';
 
 class CustomerController {
@@ -76,7 +77,8 @@ class CustomerController {
         if (!session_regenerate_id(true)) {
             throw new RuntimeException('Menjava ID-ja seje ni uspela.');
         }
-        unset($_SESSION['login_token'], $_SESSION['registration_token'], $_SESSION['registration_done']);
+        unset($_SESSION['login_token'], $_SESSION['registration_token'], $_SESSION['registration_done'],
+            $_SESSION['captchas']);
         $_SESSION['customer_id'] = $customer['id'];
         return true;
     }
@@ -238,6 +240,7 @@ class CustomerController {
         $_SESSION['registration_token'] ??= bin2hex(random_bytes(32));
         echo ViewHelper::render('view/shop/register.php', [
             'token' => $_SESSION['registration_token'],
+            'captcha' => Captcha::issue(),
             'postalCodes' => PostalCodeDB::getAll(),
             'values' => $values,
             'errors' => $errors
@@ -253,12 +256,22 @@ class CustomerController {
             return;
         }
 
+        $captchaId = filter_input(INPUT_POST, 'captcha_id');
+        if (filter_input(INPUT_POST, 'refresh_captcha') === '1') {
+            Captcha::discard($captchaId);
+            self::registerForm(self::readFields());
+            return;
+        }
+
         $data = self::readFields(array_merge(self::PROFILE_FIELDS, ['password', 'password_confirmation']));
         $errors = self::checkValues($data);
+        if (!Captcha::verify($captchaId, filter_input(INPUT_POST, 'captcha'))) {
+            $errors['captcha'] = 'Koda je napačna ali je potekla. Prepiši številke z nove slike.';
+        }
         if (!$errors) {
             $id = CustomerDB::insert($data);
             if ($id !== null) {
-                unset($_SESSION['registration_token']);
+                unset($_SESSION['registration_token'], $_SESSION['captchas']);
                 $_SESSION['registration_done'] = true;
                 ViewHelper::redirect(REGISTER_URL);
             }

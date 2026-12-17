@@ -1,15 +1,15 @@
 # 03 · Registracija stranke
 
-Na veji `feature/auth` gumb **Ustvari račun** pošlje podatke strežniku. Če so veljavni in je e-poštni naslov prost, se v [bazo](../database/schema.sql) shranita račun in naslov stranke. Po registraciji se prikaže potrditev s povezavo na [prijavo](04-prijava.md).
+Gumb **Ustvari račun** pošlje podatke strežniku. Če so veljavni, je [CAPTCHA](14-captcha.md) pravilno rešena in je e-poštni naslov prost, se v [bazo](../database/schema.sql) shranita račun in naslov stranke. Po registraciji se prikaže potrditev s povezavo na [prijavo](04-prijava.md).
 
 ## Kako preizkusiš obrazec
 
 1. V [katalogu](http://localhost/netbeans/EP-lab-naloga/web/public/) zgoraj desno klikni **Registracija**. Brskalnik preide na [obrazec prek HTTPS](https://localhost/netbeans/EP-lab-naloga/web/public/index.php/register).
 2. Za preizkus uporabi izmišljene podatke. V hišno številko vpiši `12a`. Polje je tipa `text`, ker je del hišne številke lahko tudi črka.
 3. Izberi **1000 Ljubljana**. Na seznamu je prikazan tudi kraj. Vrednost izbrane možnosti je samo `1000`, ker je to ključ v tabeli `postal_codes`.
-4. Vpiši še prost e-poštni naslov, na primer `ana@example.test`. V prvo polje za geslo vpiši `Test-kava-365`, v ponovitev pa `Test-kava-987`. Klikni **Ustvari račun**.
+4. Vpiši še prost e-poštni naslov, na primer `ana@example.test`. V prvo polje za geslo vpiši `Test-kava-365`, v ponovitev pa `Test-kava-987`. Prepiši pet številk s slike in klikni **Ustvari račun**.
 5. Pod poljem za ponovitev se pojavi »Gesli se ne ujemata.« Ime, priimek, naslov, izbrana pošta in e-pošta ostanejo v obrazcu. Obe polji za geslo sta prazni.
-6. V obe polji vpiši isto testno geslo in znova klikni **Ustvari račun**. Ob uspehu se prikaže »Registracija je uspela«. S tem korakom ustvariš trajen zapis v svoji lokalni bazi.
+6. V obe polji vpiši isto testno geslo, prepiši številke z nove slike in znova klikni **Ustvari račun**. Ob uspehu se prikaže »Registracija je uspela«. S tem korakom ustvariš trajen zapis v svoji lokalni bazi.
 7. Vrni se v katalog, odpri nov obrazec in ponovi registracijo z istim e-poštnim naslovom. Ob polju za e-pošto se izpiše »Ta e-poštni naslov je že v uporabi.« Prvotni račun in naslov ostaneta nespremenjena.
 
 Če brskalnik ne zaupa potrdilu za `localhost`, pred uporabo pravih podatkov z osebo B preveri izdajatelja strežniškega potrdila. Za drug naslov strežnika, na primer `zrno.local`, je treba pri Apacheju nastaviti okoljsko spremenljivko `ZRNO_HTTPS_HOST` na ustrezno ime gostitelja. Pri lokalni namestitvi je privzeta vrednost `localhost`.
@@ -21,6 +21,7 @@ V [index.php](../web/public/index.php) je pot `register` v polju `$urls`. Zahtev
 ```php
 echo ViewHelper::render('view/shop/register.php', [
     'token' => $_SESSION['registration_token'],
+    'captcha' => Captcha::issue(),
     'postalCodes' => PostalCodeDB::getAll(),
     'values' => $values,
     'errors' => $errors
@@ -41,7 +42,7 @@ Ob prvem prikazu PHP v sejo shrani naključen žeton CSRF. V obrazcu je njegova 
 2. S `trim()` odstranimo odvečne presledke na robovih. Gesli pustimo pri miru, saj je tudi presledek lahko del gesla.
 3. `checkValues()` preveri obliko in dolžino imena ter naslova. E-pošto preveri s `FILTER_VALIDATE_EMAIL`, obstoj pošte pa z `PostalCodeDB::get($code)`. S tem zazna tudi ročno poslano poštno številko, ki je na seznamu ni.
 4. Za to vajo sva izbrala najmanj 8 znakov in največ 72 bajtov za geslo. Šumniki v UTF-8 zasedejo več bajtov. Geslo ne sme biti sestavljeno samo iz presledkov. Obe gesli se morata natančno ujemati.
-5. Vsaka napaka dobi ključ ustreznega polja. Pri različnih geslih denimo nastane `$errors['password_confirmation']`. Krmilnik vrne HTTP 422 in obrazec prikaže vse napake hkrati. Če je `$errors` prazen, krmilnik pokliče `CustomerDB::insert($data)`.
+5. Krmilnik preveri še `captcha_id` in `captcha`. Vsaka napaka dobi ključ ustreznega polja. Pri različnih geslih denimo nastane `$errors['password_confirmation']`. Krmilnik vrne HTTP 422 in obrazec prikaže vse napake hkrati. Če je `$errors` prazen, krmilnik pokliče `CustomerDB::insert($data)`.
 6. Pred ponovnim izrisom krmilnik iz podatkov za pogled odstrani obe gesli z `unset()`. Preostale vrednosti se izpišejo prek `escape()`. Besedilo z apostrofom, na primer `O'Novak`, tako ostane del vrednosti polja.
 
 V Firefoxu odpri razvijalska orodja s **F12** in zavihek **Omrežje**. Pri različnih geslih vidiš POST z odgovorom 422. Ob uspehu vidiš POST z odgovorom 303 in nato GET z odgovorom 200. Če brskalnik ustavi oddajo zaradi praznega obveznega polja, zahteve v zavihku ne bo.
