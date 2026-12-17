@@ -63,8 +63,8 @@ class CartController {
                     ? 'Količina je posodobljena.' : 'Količina se ni spremenila.';
                 break;
             case 'remove_from_cart':
-                CartDB::remove($customerId, $coffeeId);
-                $_SESSION['cart_notice'] = 'Kava je odstranjena iz košarice.';
+                $_SESSION['cart_notice'] = CartDB::remove($customerId, $coffeeId)
+                    ? 'Kava je odstranjena iz košarice.' : 'Kave ni več v košarici.';
                 break;
             case 'purge_cart':
                 CartDB::clear($customerId);

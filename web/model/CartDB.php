@@ -79,10 +79,11 @@ class CartDB extends AbstractDB {
     }
 
     public static function remove($customerId, $coffeeId) {
-        parent::modify(
-            'DELETE FROM cart_items WHERE customer_id = :customer_id AND coffee_id = :coffee_id',
-            ['customer_id' => $customerId, 'coffee_id' => $coffeeId]
+        $stmt = self::getConnection()->prepare(
+            'DELETE FROM cart_items WHERE customer_id = :customer_id AND coffee_id = :coffee_id'
         );
+        $stmt->execute(['customer_id' => $customerId, 'coffee_id' => $coffeeId]);
+        return $stmt->rowCount() > 0;
     }
 
     public static function clear($customerId) {

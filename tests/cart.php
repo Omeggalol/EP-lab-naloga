@@ -74,9 +74,10 @@ try {
     $cart = CartDB::summary($id);
     verifyCart(count($cart['items']) === 2 && $cart['totalCents'] === 1001,
         'Seštevek upošteva trenutno ceno in izpusti umaknjeno kavo.');
-    CartDB::remove($id, $illy);
-    verifyCart(array_column(CartDB::getAll($id), 'coffee_id') === [$lavazza],
+    verifyCart(CartDB::remove($id, $illy) && array_column(CartDB::getAll($id), 'coffee_id') === [$lavazza],
         'Umaknjeno kavo je mogoče odstraniti posamezno.');
+    verifyCart(!CartDB::remove($id, $illy) && CartDB::getAll($other)[0]['quantity'] === 1,
+        'Druga odstranitev vrne false in ne poseže v košarico druge stranke.');
 } finally {
     $db->rollBack();
 }

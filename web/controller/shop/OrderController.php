@@ -72,7 +72,7 @@ class OrderController {
         $preview = self::takePreview(filter_input(INPUT_POST, 'csrf_token'));
         if ($preview === null) {
             http_response_code(403);
-            echo 'Predračun ni več veljaven. Odpri košarico in preveri naročilo.';
+            echo ViewHelper::render('view/shop/checkout-expired.php', ['customer' => $customer]);
             return;
         }
 
