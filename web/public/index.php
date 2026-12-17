@@ -2,12 +2,19 @@
 
 // Lokalni Apache ne dovoljuje izvedljivega pomnilnika za PCRE JIT.
 ini_set('pcre.jit', '0');
+require_once __DIR__ . '/../controller/shop/CartController.php';
+require_once __DIR__ . '/../controller/shop/OrderController.php';
 require_once __DIR__ . '/../controller/shop/CoffeeController.php';
 require_once __DIR__ . '/../controller/shop/CustomerController.php';
 require_once __DIR__ . '/../controller/api/CoffeeApiController.php';
+require_once __DIR__ . '/../controller/api/CustomerApiController.php';
+require_once __DIR__ . '/../controller/api/CartApiController.php';
 
 header('Content-Type: text/html; charset=UTF-8');
 define('BASE_URL', rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/');
+define('CART_URL', BASE_URL . 'index.php/cart');
+define('CHECKOUT_URL', BASE_URL . 'index.php/checkout');
+define('ORDERS_URL', BASE_URL . 'index.php/orders');
 define('REGISTER_URL', BASE_URL . 'index.php/register');
 define('LOGIN_URL', BASE_URL . 'index.php/login');
 define('LOGOUT_URL', BASE_URL . 'index.php/logout');
@@ -21,13 +28,28 @@ if ($path === 'api/coffees' || str_starts_with($path, 'api/coffees/')) {
 }
 
 $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+if (isset(CustomerApiController::METHODS[$path])) {
+    CustomerApiController::handle($method, $path, $https, file_get_contents('php://input'));
+    return;
+}
+if (isset(CartApiController::METHODS[$path]) || str_starts_with($path, 'api/cart/')
+    || str_starts_with($path, 'api/orders/')) {
+    CartApiController::handle($method, $path, $https, file_get_contents('php://input'));
+    return;
+}
+
 $accountForms = [
     'register' => REGISTER_URL, 'login' => LOGIN_URL,
-    'profile' => PROFILE_URL, 'profile/password' => PASSWORD_URL
+    'profile' => PROFILE_URL, 'profile/password' => PASSWORD_URL,
+    'cart' => CART_URL, 'checkout' => CHECKOUT_URL, 'orders' => ORDERS_URL
 ];
 
 if (isset($accountForms[$path]) || $path === 'logout') {
-    $allowed = $path === 'logout' ? ['POST'] : ['GET', 'HEAD', 'POST'];
+    $allowed = match ($path) {
+        'logout' => ['POST'],
+        'orders' => ['GET', 'HEAD'],
+        default => ['GET', 'HEAD', 'POST']
+    };
     if (!in_array($method, $allowed, true)) {
         http_response_code(405);
         header('Allow: ' . implode(', ', $allowed));
@@ -40,7 +62,11 @@ if (isset($accountForms[$path]) || $path === 'logout') {
             return;
         }
         $host = getenv('ZRNO_HTTPS_HOST') ?: 'localhost';
-        header('Location: https://' . $host . $accountForms[$path]);
+        $url = $accountForms[$path];
+        if ($path === 'orders' && isset($_GET['id'])) {
+            $url .= '?' . http_build_query(['id' => $_GET['id']]);
+        }
+        header('Location: https://' . $host . $url);
         return;
     }
 }
@@ -49,20 +75,12 @@ try {
     // Katalog potrebuje sejo samo, če brskalnik že ima sejni piškotek.
     $customer = null;
     if ($https && (isset($accountForms[$path]) || isset($_COOKIE['ZRNOSESSID']))) {
-        session_name('ZRNOSESSID');
-        session_start([
-            'use_strict_mode' => true,
-            'cookie_path' => BASE_URL,
-            'cookie_secure' => true,
-            'cookie_httponly' => true,
-            'cookie_samesite' => 'Lax'
-        ]);
-        header('Cache-Control: no-store');
+        CustomerController::startSession();
         // Odjava mora delovati tudi ob nedosegljivi bazi.
         if ($path !== 'logout') {
             $customer = CustomerController::currentCustomer();
         }
-        if ($customer === null && in_array($path, ['profile', 'profile/password'], true)) {
+        if ($customer === null && in_array($path, ['profile', 'profile/password', 'cart', 'checkout', 'orders'], true)) {
             ViewHelper::redirect(LOGIN_URL);
         }
         if ($customer !== null && in_array($path, ['register', 'login'], true)) {
@@ -101,6 +119,23 @@ try {
             } else {
                 CustomerController::passwordForm($customer);
             }
+        },
+        'cart' => function () use ($method, $customer) {
+            if ($method === 'POST') {
+                CartController::change($customer);
+            } else {
+                CartController::index($customer);
+            }
+        },
+        'checkout' => function () use ($method, $customer) {
+            if ($method === 'POST') {
+                OrderController::add($customer);
+            } else {
+                OrderController::addForm($customer);
+            }
+        },
+        'orders' => function () use ($customer) {
+            OrderController::index($customer);
         },
         'logout' => function () {
             CustomerController::logout();

@@ -24,6 +24,11 @@ require __DIR__ . '/header.php';
             <dt>Praženje</dt><dd><?= escape(ucfirst($coffee['roast'])) ?></dd>
             <dt>Pakiranje</dt><dd><?= weight($coffee['weight_grams']) ?></dd>
         </dl>
+        <?php if (isset($customer)): ?>
+            <?php require __DIR__ . '/add-to-cart.php'; ?>
+        <?php else: ?>
+            <p><a href="<?= escape(LOGIN_URL) ?>">Prijavi se</a> za dodajanje v košarico.</p>
+        <?php endif; ?>
     </div>
 </article>
 <?php require __DIR__ . '/footer.php'; ?>

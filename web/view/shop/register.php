@@ -32,7 +32,22 @@ require __DIR__ . '/header.php';
         </label>
     </fieldset>
 
-    <button type="submit">Ustvari račun</button>
+    <fieldset id="captcha">
+        <legend>Varnostno preverjanje</legend>
+        <input type="hidden" name="captcha_id" value="<?= escape($captcha['id']) ?>">
+        <img width="200" height="60" src="data:image/png;base64,<?= escape($captcha['image']) ?>"
+             alt="Slika s petimi številkami za prepis">
+        <label>Prepiši pet številk s slike
+            <input name="captcha" type="text" inputmode="numeric" pattern="[0-9]{5}" maxlength="5"
+                   autocomplete="off" required>
+            <small><?= escape($errors['captcha'] ?? '') ?></small>
+        </label>
+    </fieldset>
+    <div class="registration-actions">
+        <button type="submit">Ustvari račun</button>
+        <button type="submit" name="refresh_captcha" value="1" formnovalidate>Nova slika</button>
+    </div>
     <p>Že imaš račun? <a href="<?= escape(LOGIN_URL) ?>">Prijavi se</a></p>
 </form>
+<script defer src="<?= escape(BASE_URL) ?>assets/js/captcha.js"></script>
 <?php require __DIR__ . '/footer.php'; ?>

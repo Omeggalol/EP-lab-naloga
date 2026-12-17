@@ -2,11 +2,28 @@
 
 require_once __DIR__ . '/../../model/PostalCodeDB.php';
 require_once __DIR__ . '/../../model/CustomerDB.php';
+require_once __DIR__ . '/../../service/Captcha.php';
 require_once __DIR__ . '/../../ViewHelper.php';
 
 class CustomerController {
 
     private const PROFILE_FIELDS = ['first_name', 'last_name', 'street', 'house_number', 'postal_code', 'email'];
+
+    // Spletna trgovina in API uporabljata enake nastavitve seje.
+    public static function startSession() {
+        session_name('ZRNOSESSID');
+        $started = session_start([
+            'use_strict_mode' => true,
+            'cookie_path' => BASE_URL,
+            'cookie_secure' => true,
+            'cookie_httponly' => true,
+            'cookie_samesite' => 'Lax'
+        ]);
+        if (!$started) {
+            throw new RuntimeException('Seje ni mogoče odpreti.');
+        }
+        header('Cache-Control: no-store');
+    }
 
     public static function loginForm($email = '', $error = '') {
         $_SESSION['login_token'] ??= bin2hex(random_bytes(32));
@@ -60,7 +77,8 @@ class CustomerController {
         if (!session_regenerate_id(true)) {
             throw new RuntimeException('Menjava ID-ja seje ni uspela.');
         }
-        unset($_SESSION['login_token'], $_SESSION['registration_token'], $_SESSION['registration_done']);
+        unset($_SESSION['login_token'], $_SESSION['registration_token'], $_SESSION['registration_done'],
+            $_SESSION['captchas']);
         $_SESSION['customer_id'] = $customer['id'];
         return true;
     }
@@ -73,11 +91,14 @@ class CustomerController {
         if ($customer === null) {
             // Prodajalec je lahko medtem deaktiviral račun.
             unset($_SESSION['customer_id'], $_SESSION['logout_token'],
-                $_SESSION['profile_token'], $_SESSION['profile_saved'], $_SESSION['password_token']);
+                $_SESSION['profile_token'], $_SESSION['profile_saved'], $_SESSION['password_token'],
+                $_SESSION['cart_token'], $_SESSION['cart_notice'], $_SESSION['checkout']);
             return null;
         }
         $_SESSION['logout_token'] ??= bin2hex(random_bytes(32));
+        $_SESSION['cart_token'] ??= bin2hex(random_bytes(32));
         $customer['logout_token'] = $_SESSION['logout_token'];
+        $customer['cart_token'] = $_SESSION['cart_token'];
         return $customer;
     }
 
@@ -181,10 +202,6 @@ class CustomerController {
             return;
         }
 
-        if (!session_regenerate_id(true)) {
-            throw new RuntimeException('Menjava ID-ja seje ni uspela.');
-        }
-        unset($_SESSION['password_token']);
         $_SESSION['profile_saved'] = 'Geslo je spremenjeno. Ob naslednji prijavi uporabi novo geslo.';
         ViewHelper::redirect(PROFILE_URL);
     }
@@ -198,10 +215,19 @@ class CustomerController {
             $errors['password'] = 'Novo geslo se mora razlikovati od trenutnega.';
         }
 
-        if (!$errors && !CustomerDB::updatePassword($id, $hash, $data['password'])) {
-            $errors['form'] = 'Račun se je medtem spremenil. Poskusi znova.';
+        if ($errors) {
+            return $errors;
         }
-        return $errors;
+        if (!CustomerDB::updatePassword($id, $hash, $data['password'])) {
+            return ['form' => 'Račun se je medtem spremenil. Poskusi znova.'];
+        }
+
+        // Po spremembi gesla tudi Android dobi nov ID seje.
+        if (!session_regenerate_id(true)) {
+            throw new RuntimeException('Menjava ID-ja seje ni uspela.');
+        }
+        unset($_SESSION['password_token']);
+        return [];
     }
 
     public static function registerForm($values = [], $errors = []) {
@@ -214,6 +240,7 @@ class CustomerController {
         $_SESSION['registration_token'] ??= bin2hex(random_bytes(32));
         echo ViewHelper::render('view/shop/register.php', [
             'token' => $_SESSION['registration_token'],
+            'captcha' => Captcha::issue(),
             'postalCodes' => PostalCodeDB::getAll(),
             'values' => $values,
             'errors' => $errors
@@ -229,12 +256,22 @@ class CustomerController {
             return;
         }
 
+        $captchaId = filter_input(INPUT_POST, 'captcha_id');
+        if (filter_input(INPUT_POST, 'refresh_captcha') === '1') {
+            Captcha::discard($captchaId);
+            self::registerForm(self::readFields());
+            return;
+        }
+
         $data = self::readFields(array_merge(self::PROFILE_FIELDS, ['password', 'password_confirmation']));
         $errors = self::checkValues($data);
+        if (!Captcha::verify($captchaId, filter_input(INPUT_POST, 'captcha'))) {
+            $errors['captcha'] = 'Koda je napačna ali je potekla. Prepiši številke z nove slike.';
+        }
         if (!$errors) {
             $id = CustomerDB::insert($data);
             if ($id !== null) {
-                unset($_SESSION['registration_token']);
+                unset($_SESSION['registration_token'], $_SESSION['captchas']);
                 $_SESSION['registration_done'] = true;
                 ViewHelper::redirect(REGISTER_URL);
             }

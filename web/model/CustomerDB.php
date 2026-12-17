@@ -61,22 +61,27 @@ class CustomerDB extends AbstractDB {
         return $rows[0] ?? null;
     }
 
-    // En stavek MySQL posodobi podatke računa in pripadajoči naslov skupaj.
+    // Obrazec pošlje vsa polja, PATCH pa samo spremembe. COALESCE pri
+    // manjkajočem polju ohrani trenutno vrednost v bazi.
     public static function update($id, array $data) {
         try {
             parent::modify(
                 "UPDATE users u JOIN customers c ON c.user_id = u.id
-                 SET u.first_name = :first_name, u.last_name = :last_name, u.email = :email,
-                     c.street = :street, c.house_number = :house_number, c.postal_code = :postal_code
+                 SET u.first_name = COALESCE(:first_name, u.first_name),
+                     u.last_name = COALESCE(:last_name, u.last_name),
+                     u.email = COALESCE(:email, u.email),
+                     c.street = COALESCE(:street, c.street),
+                     c.house_number = COALESCE(:house_number, c.house_number),
+                     c.postal_code = COALESCE(:postal_code, c.postal_code)
                  WHERE u.id = :id AND u.role = 'customer' AND u.active = 1",
                 [
                     'id' => $id,
-                    'first_name' => $data['first_name'],
-                    'last_name' => $data['last_name'],
-                    'email' => $data['email'],
-                    'street' => $data['street'],
-                    'house_number' => $data['house_number'],
-                    'postal_code' => $data['postal_code']
+                    'first_name' => $data['first_name'] ?? null,
+                    'last_name' => $data['last_name'] ?? null,
+                    'email' => $data['email'] ?? null,
+                    'street' => $data['street'] ?? null,
+                    'house_number' => $data['house_number'] ?? null,
+                    'postal_code' => $data['postal_code'] ?? null
                 ]
             );
             return true;

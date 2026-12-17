@@ -2,9 +2,14 @@
 
 Spletna trgovina s kavo za seminarsko nalogo pri predmetu Elektronsko poslovanje. Spletna in Android aplikacija bosta uporabljali isti katalog, košarico in naročila prek PHP strežnika in baze MySQL.
 
+> [!IMPORTANT]
+> **Za zagovor** · [Kaj zahtevajo navodila glede varnosti in zakaj uporabljamo CSRF?](docs/POMEMBNO-varnost.md) V zapiskih sta tudi primer iz košarice in preizkus v brskalniku.
+
 Trgovina prikazuje aktivne kave iz MySQL. Glej [načrt dela](NACRT.md), [podatkovni model](docs/01-podatkovni-model.md) in [razlago kataloga s primeri za preizkus](docs/02-katalog.md).
 
-Za preizkus računa stranke sledita navodilom za [registracijo](docs/03-registracija.md), [prijavo in odjavo](docs/04-prijava.md), [urejanje profila](docs/05-profil.md) in [spremembo gesla](docs/06-geslo.md).
+Za preizkus računa stranke sledita navodilom za [registracijo](docs/03-registracija.md), [prijavo in odjavo](docs/04-prijava.md), [urejanje profila](docs/05-profil.md) in [spremembo gesla](docs/06-geslo.md). Po prijavi lahko preizkusita še [košarico](docs/07-kosarica.md), [predračun in oddajo naročila](docs/08-zakljucek-nakupa.md) ter [zgodovino naročil](docs/09-moja-narocila.md).
+
+Za Android je pripravljen [API za katalog, račun, nakup in zgodovino naročil](docs/API.md). Stranko za preizkus najprej registrirajta v spletni trgovini na istem strežniku. Nato preizkusita [prijavo s curl](docs/10-api-prijava.md), [urejanje profila](docs/11-api-profil.md), [skupno košarico in oddajo naročila](docs/12-api-nakup.md) ter [seznam in podrobnosti naročil](docs/13-api-narocila.md).
 
 | Mapa | Vsebina |
 | --- | --- |
@@ -12,12 +17,12 @@ Za preizkus računa stranke sledita navodilom za [registracijo](docs/03-registra
 | `database/` | Shema MySQL in vzorčni izdelki |
 | `android/` | Predvideno mesto za Android Studio projekt |
 | `infra/apache/` | Primera nastavitev Apache za HTTP in HTTPS |
-| `docs/` | Razlaga baze, kataloga in računov strank ter osnutek API-ja |
+| `docs/` | Razlaga baze, kataloga, računov strank, nakupa in API-ja |
 | `report/` | Predloga poročila LaTeX |
 
 ## Lokalni zagon
 
-Potrebujeta PHP 8.2 ali novejši z razširitvijo `pdo_mysql` in MySQL 8. Vse ukaze zaženita v korenu repozitorija. Če že imata delujočo povezavo v `web/config/local.php`, preskočita na drugi korak.
+Potrebujeta PHP 8.2 ali novejši z razširitvama `pdo_mysql` in `zlib` ter MySQL 8. Za [slikovno CAPTCHA pri registraciji](docs/14-captcha.md) ne potrebujeta zunanjega računa ali ključa. Vse ukaze zaženita v korenu repozitorija. Če že imata delujočo povezavo v `web/config/local.php`, preskočita na drugi korak.
 
 1. Če sta bazo `zrno` že ustvarila v Workbenchu, za lokalni Apache na Ubuntuju uporabita naslednji ukaz.
 
@@ -77,7 +82,15 @@ Vrednost za `=` prepišita brez dvopičij. V tabeli `certificates` jo vstavita k
 
 ## Preizkus
 
-V korenu projekta zaženita `bash tests/database.sh`. Skripta zažene ločen strežnik MySQL v začasni mapi, preveri bazo, katalog in račune strank ter po koncu odstrani testne podatke. Lokalna baza `zrno` ostane nespremenjena.
+Za celoten samodejni preizkus na Ubuntuju zaženita naslednji ukaz brez `sudo`.
+
+```sh
+bash tests/database.sh --all
+```
+
+Skripta preveri PHP in bazo, nato zažene ločen Apache ter pošlje zahteve trgovini in API-ju. Za spletni del potrebuje Apache z modulom PHP, OpenSSL in Python 3. Z ukazom `bash tests/database.sh` izvedeta samo preizkuse PHP in baze. Oba načina uporabljata začasno instanco MySQL in po koncu odstranita testne podatke. Lokalna baza `zrno` ostane nespremenjena.
+
+V [poročilu o preizkusih](docs/PREIZKUSI-2026-12-17.md) so rezultati, ločen preizkus v Firefoxu in odprte težave lokalne namestitve.
 
 ## Delo v paru
 
