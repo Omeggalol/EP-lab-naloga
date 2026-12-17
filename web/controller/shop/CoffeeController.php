@@ -5,7 +5,7 @@ require_once __DIR__ . '/../../ViewHelper.php';
 
 class CoffeeController {
 
-    public static function index($customer = null) {
+    public static function index($customer = null, $staff = null) {
         $rules = [
             'q' => [
                 'filter' => FILTER_VALIDATE_REGEXP,
@@ -26,8 +26,7 @@ class CoffeeController {
         if ($query === false
             || ($roast !== '' && !isset(CoffeeDB::ROASTS[$roast]))
             || !isset(CoffeeDB::SORTS[$sort])) {
-            http_response_code(400);
-            echo 'Neveljavni iskalni pogoji.';
+            ViewHelper::error(400, 'Neveljavni iskalni pogoji.');
             return;
         }
 
@@ -52,13 +51,13 @@ class CoffeeController {
                 return;
             }
             echo ViewHelper::render('view/shop/detail.php', [
-                'customer' => $customer,
+                'customer' => $customer, 'staff' => $staff,
                 'coffee' => $coffee,
                 'back' => $filters ? '?' . http_build_query($filters) : './'
             ]);
         } else {
             echo ViewHelper::render('view/shop/list.php', [
-                'customer' => $customer,
+                'customer' => $customer, 'staff' => $staff,
                 'coffees' => CoffeeDB::getAll($query, $roast, $sort),
                 'filters' => $filters,
                 'query' => $query,

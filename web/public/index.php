@@ -26,6 +26,11 @@ define('PROFILE_URL', BASE_URL . 'index.php/profile');
 define('PASSWORD_URL', PROFILE_URL . '/password');
 $path = trim($_SERVER['PATH_INFO'] ?? '', '/');
 $method = $_SERVER['REQUEST_METHOD'];
+$certificateLogin = getenv('ZRNO_CERT_LOGIN') === '1';
+$publicOrigin = getenv('ZRNO_PUBLIC_ORIGIN') ?: 'https://zrno.local';
+if ($certificateLogin && ($path !== 'staff' || $method !== 'POST')) {
+    ViewHelper::redirect($publicOrigin . LOGIN_URL);
+}
 if ($path === 'api/coffees' || str_starts_with($path, 'api/coffees/')) {
     CoffeeApiController::handle($method, $path);
     return;
@@ -76,10 +81,11 @@ if (isset($accountForms[$path]) || $path === 'logout') {
 }
 
 try {
-    // Osebje se preveri neodvisno od seje stranke.
+    // Dovoljene metode za osebje.
     $staffPaths = [
-        'staff' => ['GET', 'HEAD'],
+        'staff' => ['GET', 'HEAD', 'POST'],
         'seller' => ['GET', 'HEAD'],
+        'seller/profile' => ['GET', 'HEAD'],
         'admin' => ['GET', 'HEAD'],
         'admin/profile' => ['GET', 'HEAD', 'POST'],
         'admin/sellers/add' => ['GET', 'HEAD', 'POST'],
@@ -99,41 +105,79 @@ try {
             }
             $host = getenv('ZRNO_HTTPS_HOST') ?: 'localhost';
             $url = BASE_URL . 'index.php/' . $path;
-            if ($path === 'admin/sellers/edit' && isset($_GET['id'])) {
+            if (isset($_GET['id'])) {
                 $url .= '?' . http_build_query(['id' => $_GET['id']]);
             }
             header('Location: https://' . $host . $url);
             return;
         }
-        if ($path === 'staff') {
-            StaffController::login();
-        } elseif ($path === 'seller') {
-            StaffController::seller();
+    }
+
+    $customer = $staff = null;
+    if ($https && (isset($accountForms[$path]) || isset($staffPaths[$path])
+        || $path === 'logout' || isset($_COOKIE['ZRNOSESSID']))) {
+        CustomerController::startSession();
+        // Veljavna odjava ne potrebuje povezave z bazo.
+        if ($path === 'logout' && CustomerController::logout()) {
+            ViewHelper::redirect(BASE_URL);
+        }
+        $customer = CustomerController::currentCustomer();
+        $staff = StaffController::currentUser();
+        ViewHelper::$viewer = $staff ?? $customer;
+        if ($path === 'logout') {
+            // Le pri napačnem žetonu ostanemo prijavljeni in prikažemo isto pasico.
+            ViewHelper::error(403, 'Odjava ni uspela. Osveži stran in poskusi znova.');
+            return;
+        }
+    }
+
+    if (($customer || $staff) && in_array($path, ['login', 'register', 'staff'], true)) {
+        ViewHelper::redirect(($certificateLogin ? $publicOrigin : '') . BASE_URL);
+    }
+    if ($path === 'staff') {
+        if ($method !== 'POST') {
+            ViewHelper::redirect(LOGIN_URL);
+        }
+        $token = filter_input(INPUT_POST, 'csrf_token');
+        if (!is_string($token) || !isset($_SESSION['login_token']) || !hash_equals($_SESSION['login_token'], $token)) {
+            if ($certificateLogin) {
+                ViewHelper::redirect($publicOrigin . LOGIN_URL);
+            }
+            ViewHelper::error(403, 'Obrazec je potekel. Znova odpri prijavo.');
+            return;
+        }
+        if (!$certificateLogin) {
+            // 307 ohrani metodo POST in žeton obrazca ob prehodu na druga vrata HTTPS.
+            $certificateOrigin = getenv('ZRNO_CERT_ORIGIN') ?: 'https://zrno.local:8443';
+            header('Location: ' . $certificateOrigin . STAFF_URL, true, 307);
+            return;
+        }
+        StaffController::login($publicOrigin);
+        return;
+    }
+    if (isset($staffPaths[$path])) {
+        $role = explode('/', $path)[0];
+        if (!$staff || $staff['role'] !== $role) {
+            if (!$customer && !$staff && !empty($_SESSION['staff_signed_out']) && $method !== 'POST') {
+                ViewHelper::redirect(LOGIN_URL);
+            }
+            ViewHelper::error(403, 'Za dostop potrebuješ prijavo z ustreznim osebnim potrdilom.');
+        } elseif ($role === 'seller') {
+            echo ViewHelper::render('view/staff/seller.php', [
+                'seller' => $staff, 'profile' => $path === 'seller/profile'
+            ]);
         } else {
-            AdminController::handle($path, $method);
+            AdminController::handle($path, $method, $staff);
         }
         return;
     }
-
-    // Katalog potrebuje sejo samo, če brskalnik že ima sejni piškotek.
-    $customer = null;
-    if ($https && (isset($accountForms[$path]) || isset($_COOKIE['ZRNOSESSID']))) {
-        CustomerController::startSession();
-        // Odjava mora delovati tudi ob nedosegljivi bazi.
-        if ($path !== 'logout') {
-            $customer = CustomerController::currentCustomer();
-        }
-        if ($customer === null && in_array($path, ['profile', 'profile/password', 'cart', 'checkout', 'orders'], true)) {
-            ViewHelper::redirect(LOGIN_URL);
-        }
-        if ($customer !== null && in_array($path, ['register', 'login'], true)) {
-            ViewHelper::redirect(BASE_URL);
-        }
+    if (!$customer && in_array($path, ['profile', 'profile/password', 'cart', 'checkout', 'orders'], true)) {
+        ViewHelper::redirect($staff ? BASE_URL : LOGIN_URL);
     }
 
     $urls = [
-        '' => function () use ($customer) {
-            CoffeeController::index($customer);
+        '' => function () use ($customer, $staff) {
+            CoffeeController::index($customer, $staff);
         },
         'register' => function () use ($method) {
             if ($method === 'POST') {
@@ -179,9 +223,6 @@ try {
         },
         'orders' => function () use ($customer) {
             OrderController::index($customer);
-        },
-        'logout' => function () {
-            CustomerController::logout();
         }
     ];
 

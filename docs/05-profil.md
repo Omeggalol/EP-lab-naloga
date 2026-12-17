@@ -4,7 +4,7 @@ V sedmem koraku na veji `feature/auth` lahko prijavljena stranka popravi ime, pr
 
 ## Preizkus v brskalniku
 
-1. [Prijavi se](https://localhost/netbeans/EP-lab-naloga/web/public/index.php/login) s testnim računom. Zgoraj ob imenu izberi **Moj profil**.
+1. [Prijavi se](https://localhost/netbeans/EP-lab-naloga/web/public/index.php/login) s testnim računom. Zgoraj ob imenu izberi **Profil**.
 2. Preveri, ali so polja in izbrana pošta enaki podatkom ob registraciji. Spremeni ime in klikni **Prekliči**. Ob ponovnem obisku bo ime ostalo enako.
 3. Vpiši novo ime, izberi drugo pošto in klikni **Shrani spremembe**. Obvestilo potrdi shranjevanje. V glavi strani se takoj spremeni pozdrav.
 4. Če imaš še drugi testni račun, poskusi uporabiti njegov e-poštni naslov in hkrati spremeni ulico. Obrazec pokaže napako in ohrani vnos za popravek. Klikni **Prekliči** in ponovno odpri profil. V bazi sta ostala prvotna e-pošta in ulica.

@@ -33,6 +33,9 @@ function photo(string $path): string
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= escape($title) ?> · Zrno</title>
     <link rel="stylesheet" href="<?= escape(BASE_URL) ?>assets/css/shop.css">
+    <script defer src="<?= escape(BASE_URL) ?>assets/js/session.js"
+            data-home="<?= escape(BASE_URL) ?>" <?= !empty($_SESSION['session_changed']) ? 'data-changed' : '' ?>></script>
+    <?php unset($_SESSION['session_changed']); ?>
 </head>
 <body>
 <header>
@@ -42,22 +45,29 @@ function photo(string $path): string
         </svg>Zrno
     </a>
     <nav aria-label="Glavna navigacija">
-        <?php if (isset($back)): ?>
-            <a href="<?= escape($back) ?>">← Nazaj na kave</a>
-        <?php endif; ?>
-        <?php if (isset($customer)): ?>
-            <span>Živjo, <?= escape($customer['first_name']) ?>!</span>
-            <a href="<?= escape(CART_URL) ?>">Košarica</a>
-            <a href="<?= escape(ORDERS_URL) ?>">Moja naročila</a>
-            <a href="<?= escape(PROFILE_URL) ?>">Moj profil</a>
+        <?php $viewer = ViewHelper::$viewer; ?>
+        <?php if ($viewer): ?>
+            <?php if (isset($viewer['role'])): ?>
+                <?php $isAdmin = $viewer['role'] === 'admin'; $home = $isAdmin ? ADMIN_URL : SELLER_URL; ?>
+                <a href="<?= escape($home) ?>"><?= $isAdmin ? 'Administracija' : 'Prodaja' ?></a>
+                <a href="<?= escape($home) ?>/profile">Profil</a>
+            <?php else: ?>
+                <span>Živjo, <?= escape($viewer['first_name']) ?>!</span>
+                <a href="<?= escape(CART_URL) ?>">Košarica</a>
+                <a href="<?= escape(ORDERS_URL) ?>">Moja naročila</a>
+                <a href="<?= escape(PROFILE_URL) ?>">Profil</a>
+            <?php endif; ?>
             <form action="<?= escape(LOGOUT_URL) ?>" method="post">
-                <input type="hidden" name="csrf_token" value="<?= escape($customer['logout_token']) ?>">
+                <input type="hidden" name="csrf_token" value="<?= escape($viewer['logout_token']) ?>">
                 <button type="submit">Odjava</button>
             </form>
-        <?php elseif (!isset($back)): ?>
+        <?php else: ?>
             <a href="<?= escape(LOGIN_URL) ?>">Prijava</a>
             <a href="<?= escape(REGISTER_URL) ?>">Registracija</a>
         <?php endif; ?>
     </nav>
 </header>
 <main>
+<?php if (isset($back) && $back !== BASE_URL): ?>
+    <a class="back-link" href="<?= escape($back) ?>">← Nazaj na kave</a>
+<?php endif; ?>

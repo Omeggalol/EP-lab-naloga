@@ -8,9 +8,9 @@ socket="$tmp/mysql.sock"
 mkdir -p "$tmp/web" "$tmp/sessions"
 # Lokalna datoteka web/config/local.php se v testno okolje ne kopira.
 cp -R web/{ViewHelper.php,controller,model,view,public,service} "$tmp/web/"
-read -r httpp httpsp < <(python3 - <<'PY'
+read -r httpp httpsp certp < <(python3 - <<'PY'
 import socket
-ports = [socket.socket(), socket.socket()]
+ports = [socket.socket() for _ in range(3)]
 for sock in ports:
     sock.bind(('127.0.0.1', 0))
 print(*(sock.getsockname()[1] for sock in ports))
@@ -61,9 +61,10 @@ php_admin_flag display_errors off
 </FilesMatch>
 Alias /trgovina/ "$tmp/web/public/"
 CONF
-sed -e "s|\*:80>|127.0.0.1:$httpp>|g;s|\*:443>|127.0.0.1:$httpsp>|g" \
+sed -e "s|\*:80>|127.0.0.1:$httpp>|g;s|\*:443>|127.0.0.1:$httpsp>|g;s|\*:8443>|127.0.0.1:$certp>|g;s|Listen 8443 https|Listen 127.0.0.1:$certp https|" \
     -e "s|/var/www/zrno|$tmp|g;s|/etc/apache2/ssl/zrno|$tmp/test|g;s|zrno.local|localhost|g" \
     -e "s|SetEnv ZRNO_HTTPS_HOST localhost$|SetEnv ZRNO_HTTPS_HOST localhost:$httpsp|" \
+    -e "s|ZRNO_CERT_ORIGIN https://localhost:8443|ZRNO_CERT_ORIGIN https://localhost:$certp|;s|ZRNO_PUBLIC_ORIGIN https://localhost$|ZRNO_PUBLIC_ORIGIN https://localhost:$httpsp|" \
     infra/apache/{000-default.conf,default-ssl.conf} >> "$tmp/httpd.conf"
 export ZRNO_HTTPS_HOST="localhost:$httpsp"
 apache2 -f "$tmp/httpd.conf" -t
@@ -78,4 +79,4 @@ stop_http() {
 }
 trap stop_http EXIT
 sleep 0.4
-python3 tests/https.py "$tmp" "$httpsp" "$httpp"
+python3 tests/https.py "$tmp" "$httpsp" "$httpp" "$certp"

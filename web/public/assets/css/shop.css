@@ -204,8 +204,8 @@ dd { text-align: right; font-weight: bold; }
 .staff-login svg { flex: none; }
 .staff-login h2 { margin: 0 0 3px; font: 24px/1.2 Georgia, serif; }
 .staff-login p { margin: 0; font-size: 14px; }
-.staff-link { display: block; background: #fffefa; font-weight: 600; text-align: center; padding: 10px; border: 1px solid #174630; border-radius: 8px; text-decoration: none; }
-.staff-link:hover { background: #e1eee4; }
+.staff-link { display: block; color: #174630; background: #fffefa; font-weight: 600; text-align: center; padding: 10px; border: 1px solid #174630; border-radius: 8px; text-decoration: none; }
+button.staff-link:hover { background: #e1eee4; }
 .add-seller { padding: 10px 20px; border-radius: 8px; background: #174630; color: white; text-decoration: none; }
 .add-seller:hover { background: #245e43; }
 .seller-row {

@@ -24,11 +24,11 @@ personal = dict(first_name='Živa', last_name='Novak', street='Testna ulica',
                 house_number='3', postal_code='1000')
 
 
-def req(path, session=None, method='GET', body=None, status=200, https=True, extra=None, context=tls):
+def req(path, session=None, method='GET', body=None, status=200, https=True, extra=None, context=tls, certificate=False):
     """Preveri status in obliko odgovora brez samodejnega sledenja preusmeritvam."""
     api = '/api/' in path
     if https:
-        con = http.client.HTTPSConnection('127.0.0.1', int(sys.argv[2]), context=context, timeout=10)
+        con = http.client.HTTPSConnection('127.0.0.1', int(sys.argv[4] if certificate else sys.argv[2]), context=context, timeout=10)
     else:
         con = http.client.HTTPConnection('127.0.0.1', int(sys.argv[3]), timeout=10)
     headers = dict(extra or {})
@@ -263,10 +263,18 @@ def accounts():
     page(logout, mobile, 'POST', {}, 403)
     assert page(logout, mobile, 'POST', {'logoutToken': auth['logoutToken']})['loggedOut']
     page(profile, mobile, status=401)
+    home = page('/', web)
+    assert 'href="/index.php/profile">Profil</a>' in home and '>Odjava</button>' in home
+    assert '>Prijava</a>' not in home and '>Registracija</a>' not in home
+    for url in ['/index.php/profile', '/index.php/profile/password', '/index.php/cart', '/index.php/orders',
+                '/?coffee=illy-classico-espresso-250']:
+        assert navigation(page(url, web)) == navigation(home), url
     path = '/index.php/logout'
     page(path, web, status=405)
-    page(path, web, 'POST', {}, 403)
-    page(path, web, 'POST', {'csrf_token': token(page('/', web), path)}, 303)
+    assert navigation(page(path, web, 'POST', {}, 403)) == navigation(home)
+    signed_out = cookie(req(path, web, 'POST', {'csrf_token': token(home, path)}, 303)[1])
+    assert '>Registracija</a>' in page('/', signed_out)
+    assert 'name="password"' in page('/index.php/login', signed_out)
     page(web_profile, web, status=303)
     print('Prijava, profil, menjava gesla in odjava na spletu ter prek API-ja so v redu.')
 
@@ -303,6 +311,7 @@ def purchases(base):
     assert page(coffee, mobile, 'DELETE', extra={'X-Cart-Token': key})['items'] == []
     assert 'Košarica je prazna' in page(shop + 'cart', web)
     page(coffee, mobile, 'PUT', put)
+    assert navigation(page(shop + 'checkout', web)) == navigation(page(shop, web))
     preview = page(checkout, mobile)
     assert preview['delivery']['name'] == 'Živa Novak' and preview['totalEur'] == '19.80'
     update = dict(id=1, quantity=3, do='update_cart', csrf_token=webtoken)
@@ -314,7 +323,9 @@ def purchases(base):
     saved = page(orders, mobile, 'POST', confirm, 201)
     assert saved['totalEur'] == '29.70' and saved['status'] == 'pending'
     order_id = str(saved['id'])
-    assert '29,70 €' in page(shop + 'orders?id=' + order_id, web)
+    order_page = page(shop + 'orders?id=' + order_id, web)
+    assert navigation(order_page) == navigation(page(shop, web))
+    assert '29,70 €' in order_page
     detail = orders + '/' + order_id
     page(orders, status=401)
     page(detail, status=401)
@@ -406,16 +417,68 @@ def simultaneous(mobile, web):
     print('Sočasna potrditev v dveh sejah je ustvarila eno naročilo.')
 
 
+def navigation(content):
+    return content.split('<header>')[1].split('</header>')[0]
+
+
+def staff_login(client, session=None, status=303):
+    path = '/index.php/staff'
+    form, response = req('/index.php/login', session)
+    if session is None:
+        session = cookie(response)
+    body = dict(csrf_token=token(form, path))
+    _, redirect = req(path, session, 'POST', body, 307)
+    assert redirect.getheader('Location') == f'https://localhost:{sys.argv[4]}{path}'
+    response = req(path, session, 'POST', body, status, context=client, certificate=True)[1]
+    return response, session
+
+
+def staff_session(client):
+    return cookie(staff_login(client)[0])
+
+
+def staff_navigation(client, role):
+    path = '/index.php/' + role
+    session = staff_session(client)
+    home = page('/', session, context=client)
+    assert f'href="{path}/profile">Profil</a>' in home
+    assert '>Odjava</button>' in home and '>Prijava</a>' not in home and '>Registracija</a>' not in home
+    assert navigation(page('/', session)) == navigation(home)
+    paths = ['', '/profile', '/sellers/add'] if role == 'admin' else ['', '/profile']
+    for url in [path + part for part in paths] + ['/?coffee=illy-classico-espresso-250', '/?q=kava']:
+        assert navigation(page(url, session, context=client)) == navigation(home), url
+    assert navigation(page('/index.php/missing', session, context=client, status=404)) == navigation(home)
+    logout = '/index.php/logout'
+    assert navigation(page(logout, session, 'POST', {}, 403, context=client)) == navigation(home)
+    assert navigation(page('/?roast=bad', session, status=400, context=client)) == navigation(home)
+    profile = page(path + '/profile', session, context=client)
+    _, response = req(logout, session, 'POST', dict(csrf_token=token(profile, logout)), 303, context=client)
+    assert response.getheader('Location') == '/'
+    signed_out = cookie(response)
+    assert signed_out != session
+    home = page('/', signed_out, context=client)
+    assert '>Prijava</a>' in home and '>Registracija</a>' in home and '>Odjava</button>' not in home
+    for url in [path, path + '/profile', '/index.php/staff']:
+        assert req(url, signed_out, status=303, context=client)[1].getheader('Location') == '/index.php/login'
+    req(path, session, status=403, context=client)
+    req(path + '/profile', signed_out, 'POST', {}, 403 if role == 'admin' else 405, context=client)
+    login = page('/index.php/login', signed_out, context=client)
+    assert navigation(home) == navigation(login)
+    staff = '/index.php/staff'
+    body = dict(csrf_token=token(login, staff))
+    response, _ = staff_login(client, signed_out)
+    assert response.getheader('Location') == f'https://localhost:{sys.argv[2]}{path}'
+    assert 'Moj profil' in page(path + '/profile', cookie(response), context=client)
+
+
 def administration(client, response):
     base = '/index.php/admin'
     add = base + '/sellers/add'
     profile = base + '/profile'
     seller = '/index.php/seller'
-    cookie = response.getheader('Set-Cookie')
-    assert cookie.startswith('ZRNOADMIN=') and 'secure' in cookie.lower() and 'httponly' in cookie.lower()
-    session = cookie.split(';')[0]
+    session = cookie(response)
     form = page(add, session, context=client)
-    csrf = field(form, 'csrf_token')
+    csrf = token(form, add)
     data = dict(first_name='Črt', last_name='Kovač', email='prodajalec@example.test', csrf_token=csrf)
 
     def send(url, values, status=303, cert=None):
@@ -444,9 +507,9 @@ def administration(client, response):
     second = identity('replacement')
     crt = (tmp / 'seller.crt').read_text()
     replacement = (tmp / 'replacement.crt').read_text()
-    req(add, session, status=403)
+    req(add, status=403)
     req(profile, session, 'POST', data, 403, https=False)
-    req(profile, session, 'POST', data, 403, context=first)
+    req(profile, 'ZRNOSESSID=invalid', 'POST', data, 403, context=first)
     send(profile, dict(data, csrf_token=''), 403)
     send(add, data, 422)
     send(add, data, 422, 'invalid')
@@ -457,10 +520,11 @@ def administration(client, response):
     send(add, dict(data, email='admin@example.test'), 422, crt)
     send(add, dict(data, first_name='<b>'), 422, crt)
     send(add, dict(data, role='admin'), cert=crt)
-    _, redirect = req('/index.php/staff', context=first, status=303)
-    assert redirect.getheader('Location') == seller
-    assert 'Črt Kovač' in page(seller, context=first)
-    req(base, session, status=403, context=first)
+    redirect, _ = staff_login(first)
+    assert redirect.getheader('Location') == f'https://localhost:{sys.argv[2]}{seller}'
+    assert 'name="password"' in page('/index.php/login', context=first)
+    assert 'Črt Kovač' in page(seller, staff_session(first), context=first)
+    req(base, staff_session(first), status=403, context=first)
     send(add, dict(data, email='duplicate@example.test'), 422, crt)
     listing = page(base, session, context=client)
     assert 'duplicate@example.test' not in listing and 'prodajalec@example.test' in listing
@@ -470,24 +534,29 @@ def administration(client, response):
     req(status, session, context=client, status=405)
     send(status, dict(active='0'), 403)
     send(status, dict(active='2', csrf_token=csrf), 400)
+    seller_cookie = staff_session(first)
     send(status, dict(active='0', csrf_token=csrf))
+    assert '>Prijava</a>' in page('/', seller_cookie)
     req(seller, status=403, context=first)
-    req('/index.php/staff', status=403, context=first)
+    denied, _ = staff_login(first)
+    assert denied.getheader('Location').endswith('/index.php/login')
     send(status, dict(active='1', csrf_token=csrf))
     send(edit, dict(data, first_name='Maja'))
-    assert 'Maja Kovač' in page(seller, context=first)
+    assert 'Maja Kovač' in page(seller, staff_session(first), context=first)
     send(edit, data, 422, (tmp / 'client.crt').read_text())
-    assert 'Maja Kovač' in page(seller, context=first)
+    assert 'Maja Kovač' in page(seller, staff_session(first), context=first)
+    seller_cookie = staff_session(first)
     send(edit, data, cert=replacement)
+    assert '>Prijava</a>' in page('/', seller_cookie)
     req(seller, status=403, context=first)
-    assert 'Črt Kovač' in page(seller, context=second)
+    assert 'Črt Kovač' in page(seller, staff_session(second), context=second)
     send(edit, data, 422, crt)
-    assert 'Črt Kovač' in page(seller, context=second)
+    assert 'Črt Kovač' in page(seller, staff_session(second), context=second)
     send(profile, data, 422)
     send(profile, dict(data, email='bad'), 422)
     send(profile, dict(data, email='novo@example.test', id=edit.split('=')[1]))
     assert 'novo@example.test' in page(profile, session, context=client)
-    assert 'prodajalec@example.test' in page(seller, context=second)
+    assert 'prodajalec@example.test' in page(seller, staff_session(second), context=second)
     send(profile, dict(data, email='admin@example.test'))
     ids = subprocess.check_output(['mysql', '--no-defaults', f'--socket={tmp / "mysql.sock"}',
                                    '-uroot', 'zrno_http_test', '-Nse',
@@ -496,10 +565,16 @@ def administration(client, response):
     for other in ids:
         send(base + '/sellers/status?id=' + other.decode(), dict(active='0', csrf_token=csrf), 404)
         send(base + '/sellers/edit?id=' + other.decode(), data, 404)
+    staff_navigation(second, 'seller')
     print('Profil, urejanje, menjava potrdila, deaktivacija in ločitev vlog so preverjeni.')
 
 
 def certificates():
+    for port, expected in ((sys.argv[2], False), (sys.argv[4], True)):
+        result = subprocess.run(['openssl', 's_client', '-connect', '127.0.0.1:' + port,
+                                 '-servername', 'localhost', '-tls1_3', '-msg'],
+                                input=b'', stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=10)
+        assert (b'CertificateRequest' in result.stdout) == expected
     path = '/index.php/admin'
     _, redirect = req(path, https=False, status=302)
     assert redirect.getheader('Location') == f'https://localhost:{sys.argv[2]}{path}'
@@ -511,14 +586,19 @@ def certificates():
     socket = tmp / 'mysql.sock'
     subprocess.run(['php', '-d', f'pdo_mysql.default_socket={socket}',
                     'database/create-admin.php', tmp / 'client.crt'], check=True)
-    data, response = req(path, context=client)
-    assert 'admin@example.test' in data and 'no-store' in response.getheader('Cache-Control', '')
-    assert 'href="/index.php/staff"' not in page('/')
-    assert 'href="/index.php/staff">Prijava s potrdilom' in page('/index.php/login')
-    req('/index.php/staff', status=403)
-    req('/index.php/staff', method='POST', status=405)
-    _, redirect = req('/index.php/staff', context=client, status=303)
-    assert redirect.getheader('Location') == path
+    # Tudi odjemalec z naloženim potrdilom na običajnih vratih ostane anonimen.
+    assert '>Prijava</a>' in page('/', context=client)
+    assert 'name="password"' in page('/index.php/login', context=client)
+    req('/index.php/staff', status=303)
+    req('/index.php/staff', method='POST', status=403)
+    denied, session = staff_login(tls)
+    assert denied.getheader('Location').endswith('/index.php/login')
+    assert 'veljavno osebno potrdilo' in page('/index.php/login', session)
+    response, _ = staff_login(client)
+    assert response.getheader('Location') == f'https://localhost:{sys.argv[2]}{path}'
+    data = page(path, cookie(response))
+    assert 'admin@example.test' in data and '>Odjava</button>' in data
+    staff_navigation(client, 'admin')
     administration(client, response)
     req('/index.php/seller', context=client, status=403)
     req('/index.php/seller', status=403)
@@ -528,13 +608,18 @@ def certificates():
         subprocess.run(['mysql', '--no-defaults', f'--socket={socket}', '-uroot',
                         'zrno_http_test', '-e', sql], check=True)
 
+    active_session = staff_session(client)
     change_account("UPDATE users SET active=0 WHERE role='admin'")
+    assert '>Prijava</a>' in page('/', active_session)
+    assert 'name="password"' in page('/index.php/login', context=client)
     req(path, context=client, status=403)
     change_account("UPDATE users SET active=1, role='seller' WHERE role='admin'")
     req(path, context=client, status=403)
-    assert 'admin@example.test' in page('/index.php/seller', context=client)
+    assert 'admin@example.test' in page('/index.php/seller', staff_session(client), context=client)
+    active_session = staff_session(client)
     change_account("UPDATE users SET role='admin' WHERE email='admin@example.test'; "
                    "UPDATE certificates SET revoked_at=NOW()")
+    assert '>Prijava</a>' in page('/', active_session)
     req(path, context=client, status=403)
     print('Preverjeni so prijava administratorja, vloga, aktivnost in preklic potrdila.')
 

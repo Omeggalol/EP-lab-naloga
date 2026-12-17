@@ -2,6 +2,14 @@
 
 class ViewHelper {
 
+    // Pasica vedno uporablja preverjeno identiteto te zahteve, ne podatkov obrazca.
+    public static $viewer = null;
+
+    public static function error($status, $message) {
+        http_response_code($status);
+        echo self::render('view/shop/error.php', ['message' => $message]);
+    }
+
     // Ključi polja postanejo lokalne spremenljivke v izbranem pogledu.
     public static function render($file, array $variables = []) {
         extract($variables, EXTR_SKIP);

@@ -4,18 +4,12 @@ Administrator ureja svoje ime, priimek in e-poštni naslov. Prodajalce lahko dod
 
 ## Preizkus na zrno.local
 
-1. Odpri [Administracijo](https://zrno.local/index.php/admin) s potrdilom **Zrno Administrator**. Na vrhu vidiš svoje podatke, pod njimi seznam prodajalcev.
-2. Klikni **Uredi moj profil**, spremeni ime in shrani. Preveri izpis na vrhu strani. Prijava je vezana na potrdilo, zato tudi po spremembi e-pošte ostane enaka.
+1. Odpri [prijavo](https://zrno.local/index.php/login), klikni **Prijava s potrdilom** in izberi **Zrno Administrator**. Na vrhu vidiš svoje podatke, pod njimi seznam prodajalcev.
+2. Klikni **Profil**, spremeni ime in shrani. Preveri izpis na vrhu strani. Prijava je vezana na potrdilo, zato tudi po spremembi e-pošte ostane enaka.
 3. Klikni **Dodaj prodajalca**. Za lokalni preizkus vpiši npr. Maja Novak in `maja@example.test`. Izberi javno potrdilo [zrno-uporabnik1.crt](../infra/apache/certs/zrno-uporabnik1.crt). Uporabi ga le za en testni račun. Zasebna datoteka PFX ostane pri prodajalcu.
-4. Odpri [stran prodajalca](https://zrno.local/index.php/seller) s potrdilom **Uporabnik1**. Če Firefox že uporablja administratorsko potrdilo, bo odgovor 403. Za neodvisno povezavo lahko iz korena projekta izvedeš spodnji ukaz. Geslo za uvoz vpiši v terminal, ko ga curl zahteva.
-
-```sh
-curl -i --cacert infra/apache/zrno-ca.crt --cert-type P12 \
-  --cert infra/apache/certs/zrno-uporabnik1.pfx https://zrno.local/index.php/seller
-```
-
-5. V administraciji klikni **Deaktiviraj**. Ponovi ukaz. Odgovor mora biti 403. Klikni **Aktiviraj** in preveri, da je odgovor spet 200.
-6. Z **Uredi** popravi priimek prodajalca in pusti potrdilo prazno. Ob ponovitvi ukaza vidiš novi priimek. Zamenjavo potrdila preizkusi le z novim potrdilom, ker s tem v trgovini trajno prekličeš prejšnje.
+4. V ločenem profilu odpri [prijavo](https://zrno.local/index.php/login) in se prijavi s potrdilom **Uporabnik1**. Če Firefox ponovno uporabi administratorsko potrdilo, bo odprl administracijo. Za ogled prodajalčevega vmesnika izberi potrdilo Uporabnik1.
+5. V administraciji klikni **Deaktiviraj**. V prodajalčevem oknu osveži stran in preveri, da dostop ni več dovoljen. Klikni **Aktiviraj** in preveri ponovno prijavo prodajalca.
+6. Z **Uredi** popravi priimek prodajalca in pusti potrdilo prazno. Po osvežitvi prodajalčeve strani vidiš novi priimek. Zamenjavo potrdila preizkusi le z novim potrdilom, ker s tem v trgovini trajno prekličeš prejšnje.
 
 ## Kako je koda povezana
 
@@ -29,7 +23,7 @@ Tako kot pri knjigah iz vaj imamo seznam in obrazec. Za dodajanje je obrazec pra
 | `admin/sellers/edit?id=7` | Prebere prodajalca 7 | Posodobi njegove podatke in po želji zamenja potrdilo |
 | `admin/sellers/status?id=7` | Ni dovoljen | Nastavi `active` na 0 ali 1 |
 
-[Usmerjevalnik](../web/public/index.php) preveri metodo in HTTPS. [AdminController](../web/controller/staff/AdminController.php) za vsako zahtevo preveri administratorjevo potrdilo, pri POST pa še žeton CSRF. Ločena seja `ZRNOADMIN` hrani žeton in kratko obvestilo po uspešnem shranjevanju. Sam piškotek ne omogoča dostopa.
+[Usmerjevalnik](../web/public/index.php) preveri metodo in HTTPS. [AdminController](../web/controller/staff/AdminController.php) za vsako zahtevo preveri administratorjevo sejo in povezavo s potrdilom v bazi, pri POST pa še žeton CSRF. Seja trgovine `ZRNOSESSID` hrani ID in vlogo prijavljenega uporabnika, žetone obrazcev in kratko obvestilo po uspešnem shranjevanju. Sam piškotek ne omogoča dostopa.
 
 [Obrazec](../web/view/staff/admin-form.php) in [seznam](../web/view/staff/admin.php) uporabljata skupno glavo in nogo trgovine. [Preverjanje osebnih podatkov](../web/service/PersonalData.php) je skupno strankam in osebju. Vlogo določi strežnik. Ob napaki obrazec ohrani vpisano besedilo, datoteko pa je treba ponovno izbrati. Po uspešnem POST krmilnik preusmeri brskalnik na seznam s statusom 303. Osvežitev strani tako ne ponovi shranjevanja.
 

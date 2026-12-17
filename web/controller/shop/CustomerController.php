@@ -28,10 +28,13 @@ class CustomerController {
 
     public static function loginForm($email = '', $error = '') {
         $_SESSION['login_token'] ??= bin2hex(random_bytes(32));
+        $staffError = $_SESSION['staff_login_error'] ?? '';
+        unset($_SESSION['staff_login_error']);
         echo ViewHelper::render('view/shop/login.php', [
             'token' => $_SESSION['login_token'],
             'email' => $email,
-            'error' => $error
+            'error' => $error,
+            'staffError' => $staffError
         ]);
     }
 
@@ -52,6 +55,7 @@ class CustomerController {
         $password = $data['password'] ?? '';
 
         if (self::authenticate($email, $password)) {
+            $_SESSION['session_changed'] = true;
             ViewHelper::redirect(BASE_URL);
         }
 
@@ -78,9 +82,7 @@ class CustomerController {
         if (!session_regenerate_id(true)) {
             throw new RuntimeException('Menjava ID-ja seje ni uspela.');
         }
-        unset($_SESSION['login_token'], $_SESSION['registration_token'], $_SESSION['registration_done'],
-            $_SESSION['captchas']);
-        $_SESSION['customer_id'] = $customer['id'];
+        $_SESSION = ['customer_id' => $customer['id']];
         return true;
     }
 
@@ -103,14 +105,19 @@ class CustomerController {
         return $customer;
     }
 
+    // Spletna odjava velja za vse vloge. API še naprej uporablja endSession().
     public static function logout() {
         $token = filter_input(INPUT_POST, 'csrf_token');
-        if (!self::endSession($token)) {
-            http_response_code(403);
-            echo 'Odjava ni uspela. Osveži katalog in poskusi znova.';
-            return;
+        if (!is_string($token) || !isset($_SESSION['logout_token'])
+            || !hash_equals($_SESSION['logout_token'], $token)) {
+            return false;
         }
-        ViewHelper::redirect(BASE_URL);
+        if (!session_regenerate_id(true)) {
+            throw new RuntimeException('Menjava ID-ja seje ni uspela.');
+        }
+        // Brskalnik lahko potrdilo pošilja tudi po odjavi.
+        $_SESSION = ['staff_signed_out' => true, 'session_changed' => true];
+        return true;
     }
 
     public static function endSession($token) {

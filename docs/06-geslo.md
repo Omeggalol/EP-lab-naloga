@@ -4,7 +4,7 @@ V osmem koraku na veji `feature/auth` prijavljena stranka na strani **Moj profil
 
 ## Preizkus v brskalniku
 
-1. [Prijavi se](https://localhost/netbeans/EP-lab-naloga/web/public/index.php/login) s testnim računom in odpri **Moj profil → Spremeni geslo**.
+1. [Prijavi se](https://localhost/netbeans/EP-lab-naloga/web/public/index.php/login) s testnim računom in odpri **Profil → Spremeni geslo**.
 2. Vnesi napačno trenutno geslo in dvakrat enako novo geslo. Po kliku na **Shrani novo geslo** se pod prvim poljem prikaže napaka. Vsa tri polja so spet prazna.
 3. Vpiši pravilno trenutno geslo in dve različni novi gesli. Obrazec opozori, da se vnosa ne ujemata. S klikom na **Prekliči** se vrneš na profil brez sprememb.
 4. Znova odpri [obrazec za geslo](https://localhost/netbeans/EP-lab-naloga/web/public/index.php/profile/password). Vnesi trenutno geslo in dvakrat isto novo geslo. Novo geslo naj bo drugačno od trenutnega. Po uspešnem shranjevanju se na profilu prikaže potrditev. Ostaneš prijavljen.

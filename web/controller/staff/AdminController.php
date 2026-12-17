@@ -6,18 +6,10 @@ require_once __DIR__ . '/../../model/AdminDB.php';
 
 class AdminController {
 
-    public static function handle($path, $method) {
-        $admin = StaffController::currentUser('admin');
-        if ($admin === null) {
-            http_response_code(403);
-            echo ViewHelper::render('view/staff/admin.php', ['admin' => null]);
-            return;
-        }
-
-        $token = self::formToken();
+    public static function handle($path, $method, $admin) {
+        $token = $_SESSION['csrf_token'];
         if ($method === 'POST' && !hash_equals($token, filter_input(INPUT_POST, 'csrf_token') ?: '')) {
-            http_response_code(403);
-            echo 'Obrazec je potekel. Osveži stran in poskusi znova.';
+            ViewHelper::error(403, 'Obrazec je potekel. Osveži stran in poskusi znova.');
             return;
         }
 
@@ -47,23 +39,10 @@ class AdminController {
         self::form($path, $method, $admin, $seller, $token);
     }
 
-    private static function formToken() {
-        // Seja hrani samo žeton obrazcev in obvestilo po preusmeritvi.
-        session_name('ZRNOADMIN');
-        if (!session_start([
-            'use_strict_mode' => true, 'cookie_path' => ADMIN_URL,
-            'cookie_secure' => true, 'cookie_httponly' => true, 'cookie_samesite' => 'Strict'
-        ])) {
-            throw new RuntimeException('Seje ni mogoče odpreti.');
-        }
-        header('Cache-Control: no-store');
-        return $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
-    }
-
     private static function changeStatus($id) {
         $active = filter_input(INPUT_POST, 'active');
         if (!in_array($active, ['0', '1'], true)) {
-            http_response_code(400);
+            ViewHelper::error(400, 'Neveljavna izbira.');
             return;
         }
         AdminDB::setActive($id, $active);
