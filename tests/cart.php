@@ -71,7 +71,7 @@ try {
     $db->prepare('UPDATE coffees SET price_eur = 10.01 WHERE id = ?')->execute([$lavazza]);
     verifyCart(!CartDB::add($id, $illy) && !CartDB::update($id, $illy, 5),
         'Umaknjene kave ni mogoče dodati ali spreminjati njene količine.');
-    $cart = CartController::summary($id);
+    $cart = CartDB::summary($id);
     verifyCart(count($cart['items']) === 2 && $cart['totalCents'] === 1001,
         'Seštevek upošteva trenutno ceno in izpusti umaknjeno kavo.');
     CartDB::remove($id, $illy);

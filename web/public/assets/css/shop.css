@@ -93,6 +93,42 @@ dd { text-align: right; font-weight: bold; }
 .cart strong { text-align: right; margin: 0; overflow-wrap: anywhere; }
 .cart-summary { justify-content: space-between; margin-top: 18px; }
 .cart-summary strong { font-size: 23px; }
+.cart .cart-checkout { justify-content: flex-end; margin-top: 16px; }
+
+/* Predračun */
+.checkout { max-width: 700px; margin: auto; overflow-wrap: anywhere; }
+.checkout h2 { margin: 28px 0 8px; }
+.checkout p { margin: 6px 0; }
+.checkout-item, .checkout form { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.checkout-item { border-bottom: 1px solid #dedfd6; padding: 14px 0; }
+.checkout-item span { display: block; color: #59685d; font-size: 14px; }
+.checkout-item b { white-space: nowrap; }
+.checkout strong { font-size: 23px; text-align: right; margin-top: 16px; }
+.checkout form { margin-top: 24px; }
+
+/* Moja naročila */
+.orders { max-width: 760px; margin: auto; }
+.order-row {
+    display: grid;
+    grid-template-columns: 1fr 120px minmax(110px, auto) auto;
+    align-items: center;
+    gap: 6px 20px;
+    padding: 18px 0;
+    border-bottom: 1px solid #dedfd6;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.order-row:hover b { text-decoration: underline; }
+.order-row strong { margin: 0; text-align: right; }
+.order-row time { display: block; color: #59685d; font-size: 14px; }
+.order-status { justify-self: start; padding: 4px 12px; border-radius: 20px; font-size: 14px; font-weight: 600; }
+.order-status.pending { color: #785214; background: #faf0d7; }
+.order-status.confirmed { color: #174630; background: #e1eee4; }
+.order-status.cancelled { color: #922e1c; background: #fff0e9; }
+.order-status.reversed { color: #514561; background: #eee9f4; }
+.order-detail { margin-top: 24px; }
+.order-detail h1 { margin: 14px 0; }
+.order-info { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 
 /* Registracija, prijava in profil */
 .account { max-width: 640px; margin: auto; }
@@ -142,10 +178,15 @@ dd { text-align: right; font-weight: bold; }
 }
 @media (max-width: 540px) {
     header nav { font-size: 14px; column-gap: 12px; }
+    .order-row { grid-template-columns: 1fr auto auto; gap: 8px 12px; }
+    .order-row strong { font-size: 17px; }
+    .order-row .order-status { grid-row: 2; grid-column: 1 / -1; }
     .account fieldset { grid-template-columns: 1fr; }
     .account input, .account select { font-size: 16px; }
     .account button { width: 100%; }
     .profile-actions { flex-direction: column; gap: 12px; }
+    .checkout form { flex-direction: column-reverse; }
+    .checkout button, .cart-checkout button { width: 100%; }
 }
 @media (max-width: 370px) {
     #filters { grid-template-columns: 1fr 1fr; }

@@ -5,21 +5,8 @@ require_once __DIR__ . '/../../ViewHelper.php';
 
 class CartController {
 
-    public static function summary($customerId) {
-        $items = CartDB::getAll($customerId);
-        $total = 0;
-        foreach ($items as $key => $item) {
-            // Računamo v centih. Umaknjene kave lahko stranka še odstrani.
-            $subtotal = $item['active'] ? $item['price_cents'] * $item['quantity'] : 0;
-            $items[$key]['subtotal_cents'] = $subtotal;
-            $total += $subtotal;
-        }
-
-        return ['items' => $items, 'totalCents' => $total];
-    }
-
     public static function index($customer, $error = '') {
-        $cart = self::summary($customer['id']);
+        $cart = CartDB::summary($customer['id']);
         echo ViewHelper::render('view/shop/cart.php', $cart + [
             'customer' => $customer,
             'error' => $error,

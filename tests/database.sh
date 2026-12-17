@@ -34,3 +34,5 @@ php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/logi
 php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/profile.php
 php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/password.php
 php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/cart.php
+php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/checkout.php
+php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" tests/orders.php

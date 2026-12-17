@@ -1,6 +1,6 @@
 # 07 · Nakupovalna košarica
 
-Na veji `feature/cart` lahko prijavljena stranka dodaja kave, spreminja količine, odstrani posamezno kavo ali izprazni košarico. Vse postavke se shranjujejo v obstoječi tabeli `cart_items`. Naročilo nastane šele ob potrditvi nakupa v naslednjem koraku.
+Na veji `feature/cart` lahko prijavljena stranka dodaja kave, spreminja količine, odstrani posamezno kavo ali izprazni košarico. Vse postavke se shranjujejo v obstoječi tabeli `cart_items`. Naročilo nastane šele ob [potrditvi nakupa](08-zakljucek-nakupa.md).
 
 > [!IMPORTANT]
 > **Za zagovor** · [Zakaj košarica potrebuje žeton CSRF in kaj zahtevajo navodila?](POMEMBNO-varnost.md)
@@ -34,7 +34,7 @@ Na vajah so bile količine v `$_SESSION["cart"]`. V Zrnu iz seje dobimo ID prija
 1. [index.php](../web/public/index.php) za pot `index.php/cart` zahteva HTTPS in aktivno prijavljeno stranko. Obiskovalca brez prijave preusmeri na prijavni obrazec.
 2. [Gumb za dodajanje](../web/view/shop/add-to-cart.php) pošlje dejanje, ID kave in žeton CSRF. Krmilnik preveri žeton in podatke. ID stranke vzame iz seje, cene pa iz tabele `coffees`.
 3. Po uspešnem POST sledi preusmeritev HTTP 303 na GET košarice. Osvežitev ponovi samo prikaz.
-4. `CartController::summary()` pomnoži ceno v centih s količino in sešteje postavke. [Pogled košarice](../web/view/shop/cart.php) prikaže zneske v evrih. Če prodajalec kavo umakne iz ponudbe, ji ostane gumb **Odstrani**, njena cena pa se izpusti iz seštevka.
+4. `CartDB::summary()` pomnoži ceno v centih s količino in sešteje postavke. [Pogled košarice](../web/view/shop/cart.php) prikaže zneske v evrih. Če prodajalec kavo umakne iz ponudbe, ji ostane gumb **Odstrani**, njena cena pa se izpusti iz seštevka. Pred zaključkom nakupa jo mora stranka odstraniti.
 
 ## Preverjanje v Workbenchu
 

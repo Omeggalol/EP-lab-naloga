@@ -64,6 +64,13 @@ require __DIR__ . '/header.php';
             </form>
             <strong>Skupaj <?= price($totalCents / 100) ?></strong>
         </div>
+        <?php if ($canCheckout): ?>
+            <form class="cart-checkout" method="get" action="<?= escape(CHECKOUT_URL) ?>">
+                <button type="submit">Zaključi nakup</button>
+            </form>
+        <?php else: ?>
+            <p class="notice invalid">Pred zaključkom nakupa odstrani kave, ki niso več v ponudbi.</p>
+        <?php endif; ?>
     <?php endif; ?>
 </section>
 <?php require __DIR__ . '/footer.php'; ?>

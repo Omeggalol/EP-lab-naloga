@@ -7,7 +7,7 @@ Spletna trgovina s kavo za seminarsko nalogo pri predmetu Elektronsko poslovanje
 
 Trgovina prikazuje aktivne kave iz MySQL. Glej [načrt dela](NACRT.md), [podatkovni model](docs/01-podatkovni-model.md) in [razlago kataloga s primeri za preizkus](docs/02-katalog.md).
 
-Za preizkus računa stranke sledita navodilom za [registracijo](docs/03-registracija.md), [prijavo in odjavo](docs/04-prijava.md), [urejanje profila](docs/05-profil.md) in [spremembo gesla](docs/06-geslo.md). Po prijavi lahko preizkusita še [košarico](docs/07-kosarica.md), ki se ohrani tudi po odjavi.
+Za preizkus računa stranke sledita navodilom za [registracijo](docs/03-registracija.md), [prijavo in odjavo](docs/04-prijava.md), [urejanje profila](docs/05-profil.md) in [spremembo gesla](docs/06-geslo.md). Po prijavi lahko preizkusita še [košarico](docs/07-kosarica.md), [predračun in oddajo naročila](docs/08-zakljucek-nakupa.md) ter [zgodovino naročil](docs/09-moja-narocila.md).
 
 | Mapa | Vsebina |
 | --- | --- |

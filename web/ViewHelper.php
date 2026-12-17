@@ -16,8 +16,8 @@ class ViewHelper {
         exit;
     }
 
-    public static function error404() {
+    public static function error404($customer = null) {
         http_response_code(404);
-        echo self::render('view/shop/error404.php');
+        echo self::render('view/shop/error404.php', ['customer' => $customer]);
     }
 }

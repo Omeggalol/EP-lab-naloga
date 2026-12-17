@@ -7,16 +7,32 @@ class CartDB extends AbstractDB {
     // Stolpec cart_items.quantity je SMALLINT UNSIGNED.
     public const MAX_QUANTITY = 65535;
 
-    public static function getAll($customerId) {
+    public static function getAll($customerId, $lock = false) {
         return parent::query(
-            "SELECT ci.coffee_id, ci.quantity, c.name, c.slug, c.weight_grams, c.active,
+            "SELECT ci.coffee_id, ci.quantity, c.name, c.slug, c.weight_grams, c.active, c.price_eur,
                     CAST(c.price_eur * 100 AS UNSIGNED) AS price_cents,
                     (SELECT path FROM images WHERE coffee_id = c.id ORDER BY position LIMIT 1) AS path
              FROM cart_items ci JOIN coffees c ON c.id = ci.coffee_id
              WHERE ci.customer_id = :customer_id
-             ORDER BY c.name, c.id",
+             ORDER BY c.name, c.id" . ($lock ? ' FOR UPDATE' : ''),
             ['customer_id' => $customerId]
         );
+    }
+
+    // Košarica in predračun uporabljata isti izračun v centih.
+    public static function summary($customerId, $lock = false) {
+        $items = self::getAll($customerId, $lock);
+        $total = 0;
+        $canCheckout = !empty($items);
+        foreach ($items as $key => $item) {
+            if (!$item['active']) {
+                $canCheckout = false;
+            }
+            $subtotal = $item['active'] ? $item['price_cents'] * $item['quantity'] : 0;
+            $items[$key]['subtotal_cents'] = $subtotal;
+            $total += $subtotal;
+        }
+        return ['items' => $items, 'totalCents' => $total, 'canCheckout' => $canCheckout];
     }
 
     public static function add($customerId, $coffeeId) {

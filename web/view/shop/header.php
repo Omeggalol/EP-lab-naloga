@@ -48,6 +48,7 @@ function photo(string $path): string
         <?php if (isset($customer)): ?>
             <span>Živjo, <?= escape($customer['first_name']) ?>!</span>
             <a href="<?= escape(CART_URL) ?>">Košarica</a>
+            <a href="<?= escape(ORDERS_URL) ?>">Moja naročila</a>
             <a href="<?= escape(PROFILE_URL) ?>">Moj profil</a>
             <form action="<?= escape(LOGOUT_URL) ?>" method="post">
                 <input type="hidden" name="csrf_token" value="<?= escape($customer['logout_token']) ?>">
