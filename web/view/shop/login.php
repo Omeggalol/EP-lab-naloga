@@ -25,4 +25,20 @@ require __DIR__ . '/header.php';
     <button type="submit">Prijavi se</button>
     <p>Še nimaš računa? <a href="<?= escape(REGISTER_URL) ?>">Registriraj se</a></p>
 </form>
+<section class="account login staff-login">
+    <div>
+        <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+            <circle cx="22" cy="22" r="22" fill="#174630"/>
+            <g stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 10 32 14V21Q32 29 22 34Q12 29 12 21V14Z"/>
+                <path d="m17.5 22 3 3 6-7"/>
+            </g>
+        </svg>
+        <div>
+            <h2>Prijava osebja</h2>
+            <p>Za prodajalce in administratorja</p>
+        </div>
+    </div>
+    <a class="staff-link" href="<?= escape(STAFF_URL) ?>">Prijava s potrdilom</a>
+</section>
 <?php require __DIR__ . '/footer.php'; ?>

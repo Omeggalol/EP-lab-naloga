@@ -13,6 +13,8 @@ require_once __DIR__ . '/../controller/api/CartApiController.php';
 
 header('Content-Type: text/html; charset=UTF-8');
 define('BASE_URL', rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/');
+define('STAFF_URL', BASE_URL . 'index.php/staff');
+define('SELLER_URL', BASE_URL . 'index.php/seller');
 define('ADMIN_URL', BASE_URL . 'index.php/admin');
 define('CART_URL', BASE_URL . 'index.php/cart');
 define('CHECKOUT_URL', BASE_URL . 'index.php/checkout');
@@ -76,6 +78,7 @@ if (isset($accountForms[$path]) || $path === 'logout') {
 try {
     // Osebje se preveri neodvisno od seje stranke.
     $staffPaths = [
+        'staff' => ['GET', 'HEAD'],
         'seller' => ['GET', 'HEAD'],
         'admin' => ['GET', 'HEAD'],
         'admin/profile' => ['GET', 'HEAD', 'POST'],
@@ -102,7 +105,9 @@ try {
             header('Location: https://' . $host . $url);
             return;
         }
-        if ($path === 'seller') {
+        if ($path === 'staff') {
+            StaffController::login();
+        } elseif ($path === 'seller') {
             StaffController::seller();
         } else {
             AdminController::handle($path, $method);

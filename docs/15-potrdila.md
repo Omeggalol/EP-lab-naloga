@@ -1,5 +1,11 @@
 # Prijava administratorja z osebnim potrdilom
 
+## Skupna prijava osebja
+
+V katalogu izberi **Prijava**. Na [strani za prijavo](https://zrno.local/index.php/login) klikni **Prijava s potrdilom**. [Skupna vstopna stran](https://zrno.local/index.php/staff) preveri osebno potrdilo in prebere vlogo iz baze. Administratorja preusmeri na `/index.php/admin`, prodajalca na `/index.php/seller`. Ciljna stran še enkrat preveri dovoljenja.
+
+Potrdilo izbereš pri vzpostavitvi povezave HTTPS. Če Firefox že uporablja izbrano potrdilo, klik ne bo ponovno odprl izbire. Za sočasni preizkus dveh vlog uporabi ločena profila brskalnika.
+
 ## Preizkus na že nastavljenem zrno.local
 
 Če HTTPS še ne deluje, najprej sledi [navodilom za namestitev](../README.md#apache-za-zrnolocal). Če imaš že delujoč HTTPS iz veje `feature/apache`, v korenu projekta posodobi samo javno potrdilo CA in nastavitev spletnega mesta HTTPS. Ukazi nadomestijo `zrno-ssl.conf` s projektno predlogo in ohranijo strežniški ključ.
