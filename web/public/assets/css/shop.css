@@ -221,3 +221,21 @@ dd { text-align: right; font-weight: bold; }
     .seller-row { grid-template-columns: 1fr auto; }
     .seller-row .order-status { justify-self: center; }
 }
+
+/* Prodajalec */
+.sales { max-width: 900px; margin: 28px auto; }
+.seller-heading, .seller-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.seller-heading { justify-content: space-between; }
+.seller-heading span { color: #59685d; margin-right: 10px; }
+.seller-heading a { font-size: 15px; }
+.seller-nav { margin: 22px 0; gap: 4px; background: #edf4ed; padding: 5px; border-radius: 12px; }
+.seller-nav a { flex: 1; text-decoration: none; text-align: center; padding: 10px 4px; border-radius: 8px; font-weight: 600; }
+.seller-nav a:hover { background: #d5e4d7; }
+.seller-nav [aria-current], .seller-nav [aria-current]:hover { color: white; background: #174630; }
+.sales-empty { text-align: center; padding: 44px 20px; border: 1px dashed #b5c5b9; border-radius: 14px; }
+.sales-empty h2 { margin-top: 10px; }
+.sales-empty p { color: #59685d; margin: 6px auto 0; max-width: 48ch; }
+.sales .negative { background: #fff0e9; color: #922e1c; }
+.sales .negative:hover { background: #f9ded1; }
+.sales textarea { min-width: 0; padding: 10px 16px; border: 1px solid #ced3ca; border-radius: 8px; font: inherit; resize: vertical; }
+.sales .profile-heading form { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -63,7 +63,9 @@ class CustomerDB extends AbstractDB {
 
     // Obrazec pošlje vsa polja, PATCH pa samo spremembe. COALESCE pri
     // manjkajočem polju ohrani trenutno vrednost v bazi.
-    public static function update($id, array $data) {
+    public static function update($id, array $data, $includeInactive = false) {
+        // Prodajalec lahko popravi tudi podatke deaktivirane stranke.
+        $active = $includeInactive ? '' : ' AND u.active = 1';
         try {
             parent::modify(
                 "UPDATE users u JOIN customers c ON c.user_id = u.id
@@ -73,7 +75,7 @@ class CustomerDB extends AbstractDB {
                      c.street = COALESCE(:street, c.street),
                      c.house_number = COALESCE(:house_number, c.house_number),
                      c.postal_code = COALESCE(:postal_code, c.postal_code)
-                 WHERE u.id = :id AND u.role = 'customer' AND u.active = 1",
+                 WHERE u.id = :id AND u.role = 'customer'" . $active,
                 [
                     'id' => $id,
                     'first_name' => $data['first_name'] ?? null,

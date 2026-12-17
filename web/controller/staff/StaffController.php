@@ -26,11 +26,20 @@ class StaffController {
         ViewHelper::redirect($user['role'] === 'admin' ? ADMIN_URL : SELLER_URL);
     }
 
-    public static function seller() {
-        $seller = self::currentUser('seller');
-        if ($seller === null) {
-            http_response_code(403);
+    public static function formToken($role, $id) {
+        // Seja hrani samo žeton obrazcev in obvestilo po preusmeritvi.
+        session_name($role === 'admin' ? 'ZRNOADMIN' : 'ZRNOSELLER');
+        if (!session_start([
+            'use_strict_mode' => true, 'cookie_path' => BASE_URL . 'index.php/' . $role,
+            'cookie_secure' => true, 'cookie_httponly' => true, 'cookie_samesite' => 'Strict'
+        ])) {
+            throw new RuntimeException('Seje ni mogoče odpreti.');
         }
-        echo ViewHelper::render('view/staff/seller.php', ['seller' => $seller]);
+        header('Cache-Control: no-store');
+        // Pri menjavi potrdila v istem brskalniku ne prenesemo žetona na drug račun.
+        if (($_SESSION['staff_id'] ?? null) !== $id) {
+            $_SESSION = ['staff_id' => $id];
+        }
+        return $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
     }
 }

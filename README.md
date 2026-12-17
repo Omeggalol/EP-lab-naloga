@@ -80,6 +80,10 @@ Za uvoz testnega potrdila v Firefox odprite **Settings → Privacy & Security �
 
 V [administraciji](https://zrno.local/index.php/admin) lahko urediš svoj profil ter dodaš, urediš, deaktiviraš ali ponovno aktiviraš prodajalca. Pri dodajanju izberi javno potrdilo `infra/apache/certs/zrno-uporabnik1.crt`. Nato lahko s pripadajočim PFX preveriš [prijavo prodajalca](https://zrno.local/index.php/seller). [Navodila za preizkus in razlaga MVC](docs/16-administracija.md).
 
+### Prodajalec
+
+Pod običajno [prijavo](https://zrno.local/index.php/login) izberi **Prijava s potrdilom**. Prodajalec lahko ureja svoj profil, stranke in kave, aktivira ali deaktivira račune strank in kave ter obdela naročila. [Preizkus od dodajanja stranke do storna naročila](docs/17-prodajalec.md).
+
 ## Preizkus
 
 Za celoten samodejni preizkus na Ubuntuju zaženita naslednji ukaz brez `sudo`.

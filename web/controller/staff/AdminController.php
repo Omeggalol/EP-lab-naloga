@@ -14,7 +14,7 @@ class AdminController {
             return;
         }
 
-        $token = self::formToken();
+        $token = StaffController::formToken('admin', $admin['id']);
         if ($method === 'POST' && !hash_equals($token, filter_input(INPUT_POST, 'csrf_token') ?: '')) {
             http_response_code(403);
             echo 'Obrazec je potekel. Osveži stran in poskusi znova.';
@@ -45,19 +45,6 @@ class AdminController {
         }
 
         self::form($path, $method, $admin, $seller, $token);
-    }
-
-    private static function formToken() {
-        // Seja hrani samo žeton obrazcev in obvestilo po preusmeritvi.
-        session_name('ZRNOADMIN');
-        if (!session_start([
-            'use_strict_mode' => true, 'cookie_path' => ADMIN_URL,
-            'cookie_secure' => true, 'cookie_httponly' => true, 'cookie_samesite' => 'Strict'
-        ])) {
-            throw new RuntimeException('Seje ni mogoče odpreti.');
-        }
-        header('Cache-Control: no-store');
-        return $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
     }
 
     private static function changeStatus($id) {

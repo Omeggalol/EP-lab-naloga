@@ -406,6 +406,99 @@ def simultaneous(mobile, web):
     print('Sočasna potrditev v dveh sejah je ustvarila eno naročilo.')
 
 
+def sales(client, admin):
+    base = '/index.php/seller'
+    form, response = req(base + '/profile', context=client)
+    session = response.getheader('Set-Cookie').split(';')[0]
+    assert session.startswith('ZRNOSELLER=')
+    csrf = field(form, 'csrf_token')
+
+    def visit(path, status=200):
+        return page(base + path, session, context=client, status=status)
+
+    def send(path, data, status=303):
+        return req(base + path, session, 'POST', dict(csrf_token=csrf, **data), status, context=client)[1]
+
+    req(base + '/customers', session, status=403, context=admin)
+    req(base + '/coffees', session, status=403)
+    req(base + '/coffees/add', session, 'POST', {}, 403, https=False)
+    req(base + '/profile', session, 'POST', {}, 403, context=client)
+    send('/profile', dict(first_name='Črt', last_name='Kovač', email='admin@example.test'), 422)
+    send('/profile', dict(first_name='Žan', last_name='Kovač', email='prodajalec@example.test'))
+    assert 'Žan Kovač' in visit('')
+
+    customer = dict(personal, email='nova@example.test', password='Kava-2026',
+                    password_confirmation='Kava-2026')
+    assert 'password_confirmation' in visit('/customers/add')
+    send('/customers/add', dict(customer, postal_code='0000'), 422)
+    send('/customers/add', dict(customer, role='admin'))
+    send('/customers/add', customer, 422)
+    customers = visit('/customers')
+    row = next(row for row in customers.split('</article>') if customer['email'] in row)
+    uid = re.search(r'/customers/edit\?id=(\d+)', row).group(1)
+    edit = '/customers/edit?id=' + uid
+    active = '/customers/status?id=' + uid
+    assert 'nova@example.test' in visit(edit)
+    login = dict(email=customer['email'], password=customer['password'])
+    buyer = cookie(req('/api/login', None, 'POST', login)[1])
+    visit(active, 405)
+    send(active, dict(active=0))
+    page('/api/profile', buyer, status=401)
+    send(edit, dict(customer, first_name='Tina', password='ignored'))
+    send(active, dict(active=1))
+    assert 'Tina Novak' in visit('/customers')
+    req('/api/login', None, 'POST', login)
+    ids = subprocess.check_output(['mysql', '--no-defaults', f'--socket={tmp / "mysql.sock"}',
+                                   '-uroot', 'zrno_http_test', '-Nse',
+                                   "SELECT id FROM users WHERE role IN ('seller', 'admin')"]).split()
+    for staff_id in ids:
+        send('/customers/status?id=' + staff_id.decode(), dict(active=0), 404)
+        send('/customers/edit?id=' + staff_id.decode(), customer, 404)
+
+    coffee = dict(name='Test espresso', origin='Peru', description='Sadna kava',
+                  roast='srednje', weight_grams=300, price_eur='12,50')
+    assert 'weight_grams' in visit('/coffees/add')
+    for error in [dict(price_eur='-1'), dict(price_eur='2.345'), dict(weight_grams=0),
+                  dict(roast='abc'), dict(name='<b>')]:
+        send('/coffees/add', dict(coffee, **error), 422)
+    send('/coffees/add', coffee)
+    send('/coffees/add', coffee, 422)
+    cid = str(next(c['id'] for c in page('/api/coffees') if c['name'] == coffee['name']))
+    detail = '/api/coffees/' + cid
+    assert page(detail)['priceEur'] == '12.50'
+    assert coffee['name'] in visit('/coffees')
+    assert coffee['name'] in visit('/coffees/edit?id=' + cid)
+    send('/coffees/status?id=' + cid, dict(active='2'), 400)
+    send('/coffees/status?id=' + cid, dict(active=0))
+    page(detail, status=404)
+    assert coffee['name'] not in page('/')
+    send('/coffees/edit?id=' + cid, dict(coffee, name='Novo ime', price_eur='13.00'))
+    send('/coffees/status?id=' + cid, dict(active=1))
+    assert page(detail)['priceEur'] == '13.00'
+    assert 'Novo ime' in page('/?coffee=test-espresso-300')
+
+    orders = page('/api/orders', mobile)
+    first, second = [str(o['id']) for o in orders if o['status'] == 'pending'][:2]
+    url = '/orders/status?id=' + first
+    assert 'Živa Novak' in visit('/orders?status=pending')
+    assert 'illy Classico Espresso' in visit('/orders?id=' + first)
+    visit('/orders?status=wrong', 400)
+    visit('/orders?id=0', 404)
+    visit(url, 405)
+    send(url, dict(status='pending'), 400)
+    send(url, dict(status='reversed'), 409)
+    send(url, dict(status='confirmed'))
+    send(url, dict(status='cancelled'), 409)
+    assert page('/api/orders/' + first, mobile)['status'] == 'confirmed'
+    send(url, dict(status='reversed'))
+    send(url, dict(status='reversed'), 409)
+    assert 'Stornirano' in page('/index.php/orders?id=' + first, web)
+    send('/orders/status?id=' + second, dict(status='cancelled'))
+    send('/orders/status?id=' + second, dict(status='confirmed'), 409)
+    assert page('/api/orders/' + second, mobile)['status'] == 'cancelled'
+    print('Prodajalec je uspešno uredil profil, stranke, kave in stanja naročil.')
+
+
 def administration(client, response):
     base = '/index.php/admin'
     add = base + '/sellers/add'
@@ -496,6 +589,7 @@ def administration(client, response):
     for other in ids:
         send(base + '/sellers/status?id=' + other.decode(), dict(active='0', csrf_token=csrf), 404)
         send(base + '/sellers/edit?id=' + other.decode(), data, 404)
+    sales(second, client)
     print('Profil, urejanje, menjava potrdila, deaktivacija in ločitev vlog so preverjeni.')
 
 

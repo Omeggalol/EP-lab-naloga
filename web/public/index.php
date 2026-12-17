@@ -3,6 +3,7 @@
 // Lokalni Apache ne dovoljuje izvedljivega pomnilnika za PCRE JIT.
 ini_set('pcre.jit', '0');
 require_once __DIR__ . '/../controller/staff/AdminController.php';
+require_once __DIR__ . '/../controller/staff/SellerController.php';
 require_once __DIR__ . '/../controller/shop/CartController.php';
 require_once __DIR__ . '/../controller/shop/OrderController.php';
 require_once __DIR__ . '/../controller/shop/CoffeeController.php';
@@ -80,6 +81,17 @@ try {
     $staffPaths = [
         'staff' => ['GET', 'HEAD'],
         'seller' => ['GET', 'HEAD'],
+        'seller/profile' => ['GET', 'HEAD', 'POST'],
+        'seller/orders' => ['GET', 'HEAD'],
+        'seller/orders/status' => ['POST'],
+        'seller/customers' => ['GET', 'HEAD'],
+        'seller/customers/add' => ['GET', 'HEAD', 'POST'],
+        'seller/customers/edit' => ['GET', 'HEAD', 'POST'],
+        'seller/customers/status' => ['POST'],
+        'seller/coffees' => ['GET', 'HEAD'],
+        'seller/coffees/add' => ['GET', 'HEAD', 'POST'],
+        'seller/coffees/edit' => ['GET', 'HEAD', 'POST'],
+        'seller/coffees/status' => ['POST'],
         'admin' => ['GET', 'HEAD'],
         'admin/profile' => ['GET', 'HEAD', 'POST'],
         'admin/sellers/add' => ['GET', 'HEAD', 'POST'],
@@ -99,7 +111,7 @@ try {
             }
             $host = getenv('ZRNO_HTTPS_HOST') ?: 'localhost';
             $url = BASE_URL . 'index.php/' . $path;
-            if ($path === 'admin/sellers/edit' && isset($_GET['id'])) {
+            if (isset($_GET['id'])) {
                 $url .= '?' . http_build_query(['id' => $_GET['id']]);
             }
             header('Location: https://' . $host . $url);
@@ -107,8 +119,8 @@ try {
         }
         if ($path === 'staff') {
             StaffController::login();
-        } elseif ($path === 'seller') {
-            StaffController::seller();
+        } elseif ($path === 'seller' || str_starts_with($path, 'seller/')) {
+            SellerController::handle($path, $method);
         } else {
             AdminController::handle($path, $method);
         }

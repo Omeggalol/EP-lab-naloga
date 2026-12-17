@@ -21,7 +21,7 @@ Pri nadaljnjem delu na spletni trgovini uporabljava primer s knjigami iz `vaje/m
 | --- | --- |
 | `feature/apache`, `feature/certificates` | Apache, HTTPS in [prijava osebja z osebnimi certifikati](docs/15-potrdila.md) |
 | `feature/admin` | [Upravljanje prodajalcev in profila administratorja](docs/16-administracija.md) |
-| `feature/seller` | Upravljanje strank in kav, aktivacija artiklov ter potrjevanje, preklic in storno naročil |
+| `feature/seller` | [Upravljanje strank in kav, aktivacija artiklov ter potrjevanje, preklic in storno naročil](docs/17-prodajalec.md) |
 | `feature/catalog-api`, `feature/android` | Bralni API za katalog ter prikaz seznama in podrobnosti v Androidu |
 | `feature/android-checkout` | Android prijava, profil, košarica, oddaja in zgodovina naročil |
 
