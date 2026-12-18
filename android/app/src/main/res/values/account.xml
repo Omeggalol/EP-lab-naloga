@@ -1,0 +1,10 @@
+<resources>
+    <string name="account">Moj račun</string>
+    <string name="coffee_tab">Kave</string>
+    <string name="email">E-poštni naslov</string>
+    <string name="password">Geslo</string>
+    <string name="login">Prijava</string>
+    <string name="logout">Odjava</string>
+    <string name="account_error">Preveri povezavo in poskusi znova.</string>
+    <string name="expired">Seja je potekla. Prijavi se znova.</string>
+</resources>

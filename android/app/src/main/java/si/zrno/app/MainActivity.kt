@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import androidx.activity.viewModels
 import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -25,6 +26,7 @@ import javax.net.ssl.SSLException
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
+    private val accountModel by viewModels<AccountModel>()
     private var request: Job? = null
     private var selectedId = 0
     private val back by lazy {
@@ -37,7 +39,7 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
@@ -47,9 +49,34 @@ class MainActivity : AppCompatActivity() {
             show((list.getItemAtPosition(position) as Coffee).id)
         }
         show(savedInstanceState?.getInt("coffeeId") ?: 0)
+        val screen = AccountScreen(binding.account, accountModel)
+        val accountBack = onBackPressedDispatcher.addCallback(this, enabled = false) {
+            binding.coffeeTab.performClick()
+        }
+        fun accountTab(open: Boolean) = with(binding) {
+            shop.isVisible = !open
+            accountPage.isVisible = open
+            accountBack.isEnabled = open
+            coffeeTab.isEnabled = open
+            myAccount.isEnabled = !open
+        }
+        binding.coffeeTab.setOnClickListener { accountTab(false) }
+        binding.myAccount.setOnClickListener { accountTab(true) }
+        accountTab(savedInstanceState?.getBoolean("account") == true)
+        lifecycleScope.launch {
+            accountModel.state.collect { state ->
+                screen.render(state)
+                binding.accountLoading.isVisible = state.busy
+                val feedback = state.message ?: state.notice?.let { getString(it) }
+                binding.feedback.text = feedback
+                binding.feedback.isVisible = feedback != null
+                if (feedback != null) binding.accountPage.scrollTo(0, 0)
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("account", binding.accountPage.isVisible)
         outState.putInt("coffeeId", selectedId)
         super.onSaveInstanceState(outState)
     }
