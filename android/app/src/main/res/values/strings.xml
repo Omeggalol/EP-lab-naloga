@@ -1,3 +1,15 @@
 <resources>
     <string name="app_name">Zrno</string>
+    <string name="catalog">Katalog kav</string>
+    <string name="refresh">Osveži</string>
+    <string name="back">Nazaj</string>
+    <string name="retry">Poskusi znova</string>
+    <string name="empty">Trenutno ni kav v ponudbi.</string>
+    <string name="missing">Izbrana kava ni več v ponudbi.</string>
+    <string name="error">Podatkov ni mogoče naložiti. Preveri povezavo s strežnikom.</string>
+    <string name="certificate">Varne povezave s strežnikom ni mogoče vzpostaviti.</string>
+    <string name="facts">%1$s  ·  %2$d g</string>
+    <string name="roast">Praženje — %1$s</string>
+    <string name="price">%1$s €</string>
+    <string name="no_photo">Slika ni na voljo</string>
 </resources>
