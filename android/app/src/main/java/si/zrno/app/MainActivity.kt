@@ -1,6 +1,8 @@
 package si.zrno.app
 
+import android.graphics.Bitmap
 import android.os.Bundle
+import android.util.LruCache
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
@@ -128,10 +130,43 @@ class MainActivity : AppCompatActivity() {
     private suspend fun loadCatalog() = with(binding) {
         val coffees = withContext(Dispatchers.IO) { CoffeeApi.catalog() }
         catalog.adapter = object : ArrayAdapter<Coffee>(this@MainActivity, 0, coffees) {
+            private val previews = LruCache<Int, Bitmap>(24)
+
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val row = convertView?.let { CoffeeBinding.bind(it) }
                     ?: CoffeeBinding.inflate(layoutInflater, parent, false)
-                display(row, coffees[position])
+                val coffee = coffees[position]
+                display(row, coffee)
+                val image = row.preview
+                if (image.tag != coffee.id) {
+                    (image.getTag(R.id.preview) as? Job)?.cancel()
+                    image.tag = coffee.id
+                    val cached = previews.get(coffee.id)
+                    image.setImageBitmap(cached)
+                    image.isVisible = cached != null
+                    if (cached == null) {
+                        val job = lifecycleScope.launch {
+                            val bitmap = withContext(Dispatchers.IO) {
+                                try {
+                                    // Seznam ne vrača slik. Prvo sliko dobimo iz podrobnosti.
+                                    CoffeeApi.detail(coffee.id).photos.firstOrNull()?.let {
+                                        CoffeeApi.photo(it.path, maxSize = 320)
+                                    }
+                                } catch (_: IOException) {
+                                    null
+                                } catch (_: JSONException) {
+                                    null
+                                }
+                            }
+                            if (bitmap != null) {
+                                previews.put(coffee.id, bitmap)
+                                image.setImageBitmap(bitmap)
+                                image.isVisible = true
+                            }
+                        }
+                        image.setTag(R.id.preview, job)
+                    }
+                }
                 return row.root
             }
         }

@@ -83,12 +83,12 @@ object CoffeeApi {
         return CoffeeDetail(coffee(json), json.optString("description"), photos)
     }
 
-    fun photo(path: String): Bitmap {
+    fun photo(path: String, maxSize: Int = 1024): Bitmap {
         val source = ImageDecoder.createSource(ByteBuffer.wrap(download("/" + path.trimStart('/'))))
         return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             // Velike fotografije pomanjšamo že med dekodiranjem.
             val size = maxOf(info.size.width, info.size.height)
-            decoder.setTargetSampleSize((size + 1023) / 1024)
+            decoder.setTargetSampleSize((size + maxSize - 1) / maxSize)
         }
     }
 }
