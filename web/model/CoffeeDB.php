@@ -13,13 +13,14 @@ class CoffeeDB extends AbstractDB {
     ];
 
     public static function getAll($query = '', $roast = '', $sort = 'default') {
-        // Za kartico izberemo prvo sliko. Tako dobimo eno vrstico na kavo.
+        // Ocene združimo po kavi. Dodatne slike ne povečajo števila ocen.
         $sql = "SELECT c.id, c.slug, c.name, c.origin, c.roast, c.weight_grams, c.price_eur,
-                       i.path, i.alt_text
+                       i.path, i.alt_text, AVG(r.score) AS average_score, COUNT(r.score) AS rating_count
                 FROM coffees c
                 LEFT JOIN images i ON i.id = (
                     SELECT id FROM images WHERE coffee_id = c.id ORDER BY position LIMIT 1
                 )
+                LEFT JOIN ratings r ON r.coffee_id = c.id
                 WHERE c.active = 1";
         $params = [];
         if ($roast !== '') {
@@ -43,7 +44,7 @@ class CoffeeDB extends AbstractDB {
             $params[$key] = '%' . strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
         }
 
-        $sql .= ' ORDER BY ' . match ($sort) {
+        $sql .= ' GROUP BY c.id, i.id ORDER BY ' . match ($sort) {
             'low' => 'c.price_eur ASC, c.id',
             'high' => 'c.price_eur DESC, c.id',
             'name' => 'c.name, c.id',
@@ -54,7 +55,10 @@ class CoffeeDB extends AbstractDB {
 
     public static function get($slug) {
         $coffees = parent::query(
-            'SELECT * FROM coffees WHERE slug = :slug AND active = 1',
+            'SELECT c.*, AVG(r.score) AS average_score, COUNT(r.score) AS rating_count
+             FROM coffees c LEFT JOIN ratings r ON r.coffee_id = c.id
+             WHERE c.slug = :slug AND c.active = 1
+             GROUP BY c.id',
             ['slug' => $slug]
         );
         if (empty($coffees)) {

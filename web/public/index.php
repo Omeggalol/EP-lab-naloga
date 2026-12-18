@@ -185,8 +185,8 @@ try {
     }
 
     $urls = [
-        '' => function () use ($customer, $staff) {
-            CoffeeController::index($customer, $staff);
+        '' => function () use ($customer, $staff, $method) {
+            CoffeeController::index($customer, $staff, $method);
         },
         'register' => function () use ($method) {
             if ($method === 'POST') {

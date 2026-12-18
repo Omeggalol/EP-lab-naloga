@@ -43,6 +43,7 @@ require __DIR__ . '/header.php';
                     </div>
                     <h2><?= escape($coffee['name']) ?></h2>
                     <span><?= escape($coffee['origin']) ?> · <?= weight($coffee['weight_grams']) ?></span>
+                    <?php require __DIR__ . '/rating-summary.php'; ?>
                     <strong><?= price($coffee['price_eur']) ?></strong>
                 </a>
                 <?php require __DIR__ . '/add-to-cart.php'; ?>

@@ -14,6 +14,7 @@ Pri nadaljnjem delu na spletni trgovini uporabljava primer s knjigami iz `vaje/m
 | `feature/cart`, `feature/checkout` | Košarica, predračun, oddaja naročila in zgodovina |
 | `feature/shop-api` | Strežniški API za prijavo, profil, košarico in naročila |
 | `feature/captcha` | [Slikovna CAPTCHA ob registraciji](docs/14-captcha.md) in preizkus spletne trgovine ter API-ja |
+| `feature/ratings` | [Ocenjevanje kav in prikaz povprečja](docs/18-ocene.md) |
 
 ## Oseba B · upravljanje, strežnik in Android
 

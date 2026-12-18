@@ -279,6 +279,46 @@ def accounts():
     print('Prijava, profil, menjava gesla in odjava na spletu ter prek API-ja so v redu.')
 
 
+def ratings():
+    url = '/?coffee=illy-classico-espresso-250&q=illy&sort=low'
+    public = page(url)
+    assert 'Brez ocen' in public and 'name="score"' not in public
+    page(url, None, 'POST', {'score': 5}, 403)
+    page(url, method='PUT', status=405)
+    page('/', method='POST', status=405)
+    first = login_web('/index.php/', creds)
+    second = login_web('/index.php/', other)
+    form = page(url, first)
+    assert form.count('name="score"') == 5
+    key = token(form, html.escape(url))
+    data = dict(csrf_token=key, score=4, customer_id=2, coffee_id=2)
+    page(url, first, 'POST', data, 403, https=False)
+    page(url, first, 'POST', {'score': 5}, 403)
+    page(url, second, 'POST', data, 403)
+    page('/?coffee=neznana', first, 'POST', data, 404)
+    for score in ('', '0', '6', '1.5', '2x', '-2', '05'):
+        page(url, first, 'POST', dict(data, score=score), 422)
+    page(url, first, 'POST', {'csrf_token': key, 'score[]': 5}, 422)
+    page(url, first, 'POST', {'csrf_token': key}, 422)
+    assert 'Brez ocen' in page(url)
+    for _ in range(2):
+        response = req(url, first, 'POST', data, 303)[1]
+        assert response.getheader('Location') == url + '#ocena'
+    saved = page(url, first)
+    assert 'Ocena je shranjena.' in saved and '4,0 / 5 · 1 ocena' in saved
+    assert re.search(r'name="score" value="4"[^>]+checked', saved)
+    assert 'Ocena je shranjena.' not in page(url, first)
+    form = page(url, second)
+    assert 'checked' not in form and '4,0 / 5 · 1 ocena' in form
+    page(url, second, 'POST', dict(score=5, csrf_token=token(form, html.escape(url))), 303)
+    assert '4,5 / 5 · 2 oceni' in page('/?q=illy', https=False)
+    page(url, first, 'POST', dict(data, score=1), 303)
+    assert '3,0 / 5 · 2 oceni' in page(url)
+    assert 'Tvoja ocena · 5 / 5' in page(url, second)
+    assert 'Brez ocen' in page('/?coffee=lavazza-qualita-oro-1000')
+    print('Ocenjevanje, sprememba glasu, povprečje ter ločitev strank so v redu.')
+
+
 def purchases(base):
     api = base + '/api/'
     shop = (base or '/index.php') + '/'
@@ -441,6 +481,9 @@ def staff_navigation(client, role):
     path = '/index.php/' + role
     session = staff_session(client)
     home = page('/', session, context=client)
+    product = '/?coffee=illy-classico-espresso-250'
+    assert 'name="score"' not in page(product, session, context=client)
+    page(product, session, 'POST', dict(score=5), 403, context=client)
     assert f'href="{path}/profile">Profil</a>' in home
     assert '>Odjava</button>' in home and '>Prijava</a>' not in home and '>Registracija</a>' not in home
     assert navigation(page('/', session)) == navigation(home)
@@ -722,6 +765,7 @@ def certificates():
 catalog()
 registration()
 accounts()
+ratings()
 for base in ('', '/index.php', '/trgovina/index.php'):
     mobile, web = purchases(base)
 two_tabs(mobile, web)

@@ -33,7 +33,7 @@ php -d "pdo_mysql.default_socket=$socket" database/check.php
 php -d "pdo_mysql.default_socket=$socket" tests/database.php | tee "$tmp/database.out"
 php -d "pdo_mysql.default_socket=$socket" database/seed-images.php
 php -d "pdo_mysql.default_socket=$socket" database/seed-images.php
-for suite in catalog captcha register login api-login profile api-profile password cart checkout orders api-cart api-orders; do
+for suite in catalog captcha register login api-login profile api-profile password cart checkout orders api-cart api-orders ratings; do
     php -d "pdo_mysql.default_socket=$socket" -d "session.save_path=$tmp" "tests/$suite.php" | tee "$tmp/$suite.out"
 done
 echo "Uspešnih preverjanj PHP in baze $(grep -h '^OK  ' "$tmp"/*.out | wc -l)."
