@@ -4,12 +4,6 @@
 /web/config/local.php
 /web/public/uploads/
 /database/dumps/
-*.key
-*.pem
-*.p12
-*.pfx
-*.jks
-*.keystore
 /android/.gradle/
 /android/.idea/
 /android/local.properties
