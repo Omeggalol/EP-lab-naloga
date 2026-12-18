@@ -62,4 +62,32 @@ object AccountApi : CookieJar {
         if (!result.getBoolean("loggedOut")) throw IOException()
         clear()
     }
+
+    fun profile(): JSONObject {
+        val profile = request("profile", "GET")
+        // Preverimo odgovor, preden podatke uporabimo na glavni niti.
+        for (key in listOf("firstName", "lastName", "email", "street", "houseNumber",
+            "postalCode", "profileToken", "passwordToken")) {
+            profile.getString(key)
+        }
+        val posts = profile.getJSONArray("postalCodes")
+        val codes = List(posts.length()) {
+            val post = posts.getJSONObject(it)
+            post.getString("city")
+            post.getString("code")
+        }
+        if (profile.getString("postalCode") !in codes) throw IOException()
+        return profile
+    }
+
+    fun updateProfile(changes: JSONObject): JSONObject {
+        val updated = request("profile", "PATCH", changes)
+        firstName = updated.getString("firstName")
+        return updated
+    }
+
+    fun changePassword(data: JSONObject) {
+        val result = request("profile/password", "POST", data)
+        if (!result.getBoolean("passwordChanged")) throw IOException()
+    }
 }

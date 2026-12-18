@@ -7,4 +7,21 @@
     <string name="logout">Odjava</string>
     <string name="account_error">Preveri povezavo in poskusi znova.</string>
     <string name="expired">Seja je potekla. Prijavi se znova.</string>
+    <string name="edit">Uredi profil</string>
+    <string name="change">Spremeni geslo</string>
+    <string name="first_name">Ime</string>
+    <string name="last_name">Priimek</string>
+    <string name="street">Ulica</string>
+    <string name="house">Hišna številka</string>
+    <string name="postal">Pošta</string>
+    <string name="save">Shrani profil</string>
+    <string name="current">Trenutno geslo</string>
+    <string name="new_password">Novo geslo (vsaj 8 znakov)</string>
+    <string name="confirm">Ponovi novo geslo</string>
+    <string name="save_password">Shrani geslo</string>
+    <string name="cancel">Prekliči</string>
+    <string name="saved">Profil je shranjen.</string>
+    <string name="changed">Geslo je spremenjeno.</string>
+    <string name="no_changes">Podatki so že shranjeni.</string>
+    <string name="refreshed">Obrazec je osvežen. Preveri podatke in poskusi znova.</string>
 </resources>

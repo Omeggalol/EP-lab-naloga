@@ -26,6 +26,7 @@ import javax.net.ssl.SSLException
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
+    private lateinit var screen: AccountScreen
     private val accountModel by viewModels<AccountModel>()
     private var request: Job? = null
     private var selectedId = 0
@@ -49,9 +50,13 @@ class MainActivity : AppCompatActivity() {
             show((list.getItemAtPosition(position) as Coffee).id)
         }
         show(savedInstanceState?.getInt("coffeeId") ?: 0)
-        val screen = AccountScreen(binding.account, accountModel)
+        screen = AccountScreen(binding.account, accountModel)
         val accountBack = onBackPressedDispatcher.addCallback(this, enabled = false) {
-            binding.coffeeTab.performClick()
+            if (accountModel.state.value.profile != null) {
+                accountModel.cancel()
+            } else {
+                binding.coffeeTab.performClick()
+            }
         }
         fun accountTab(open: Boolean) = with(binding) {
             shop.isVisible = !open
@@ -76,6 +81,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        screen.rememberProfile()
         outState.putBoolean("account", binding.accountPage.isVisible)
         outState.putInt("coffeeId", selectedId)
         super.onSaveInstanceState(outState)
