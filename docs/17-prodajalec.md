@@ -5,7 +5,7 @@ Na [strani za prijavo](https://zrno.local/index.php/login) pod obrazcem za stran
 ## Preizkus od stranke do naročila
 
 1. V [Strankah](https://zrno.local/index.php/seller/customers) dodaj testno stranko z izmišljenimi podatki. Geslo vpišeš ob ustvarjanju. Pri urejanju se ohrani, stranka ga lahko spremeni sama. Če je seznam pošt prazen, preveri tabelo `postal_codes` in prvi INSERT v [vzorčnih podatkih](../database/seed.sql).
-2. V [Kavah](https://zrno.local/index.php/seller/coffees) dodaj kavo. Za ceno lahko vpišeš 9,90 ali 9.90. Povezava do kave nastane iz imena in teže. Pri urejanju ostane enaka. Nova kava ima do dodajanja slike v katalogu oznako »Simbolična slika«.
+2. V [Kavah](https://zrno.local/index.php/seller/coffees) dodaj kavo. Za ceno lahko vpišeš 9,90 ali 9.90. Povezava do kave nastane iz imena in teže. Pri urejanju ostane enaka. V istem obrazcu lahko [dodaš več slik ali zamenjaš posamezno sliko](19-slike.md). Kava brez slik ima v katalogu oznako »Simbolična slika«.
 3. V drugem oknu se prijavi kot stranka z e-pošto in geslom. Dodaj kavo v košarico, preglej predračun in oddaj naročilo.
 4. Kot prodajalec odpri [Naročila](https://zrno.local/index.php/seller). Najprej so prikazana oddana naročila. Klikni vrstico in preveri naslov, količine ter znesek. Potrdi naročilo. Kot stranka osveži **Moja naročila** in preveri novo stanje.
 5. Potrjeno naročilo lahko storniraš. Preklic preizkusi na drugem, še nepotrjenem naročilu. Za preizkus sočasnega dela isto oddano naročilo odpri v dveh zavihkih. V prvem ga potrdi, v drugem poskusi preklic. Pri drugem kliku moraš videti opozorilo in dejansko stanje.

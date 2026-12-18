@@ -29,6 +29,8 @@ if $apache; then
         exit 1
     fi
     setfacl -m u:www-data:--x web/config
+    mkdir -p -m 0750 web/public/uploads
+    setfacl -m u:www-data:rwx web/public/uploads
 fi
 password=$(php -r 'echo "Zr1!", bin2hex(random_bytes(24));')
 

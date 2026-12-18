@@ -124,6 +124,8 @@ class SellerController {
 
         if ($section === 'customers') {
             $view['postalCodes'] = PostalCodeDB::getAll();
+        } elseif ($section === 'coffees') {
+            $view['images'] = $id ? SellerDB::getCoffeeImages($id) : [];
         }
         echo ViewHelper::render('view/staff/seller-form.php', $view + compact('id', 'values', 'errors'));
     }
@@ -182,8 +184,15 @@ class SellerController {
             $slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($name)), '-');
             $data['slug'] = substr($slug ?: 'kava', 0, 110) . '-' . $data['weight_grams'];
         }
-        if (!$errors && !SellerDB::saveCoffee($id, $data)) {
-            $errors['name'] = 'Oznaka za to ime in težo že obstaja. Preveri tudi neaktivne kave.';
+        if (!$errors) {
+            try {
+                $images = CoffeeImages::prepare($_FILES);
+                if (!SellerDB::saveCoffee($id, $data, $images)) {
+                    $errors['name'] = 'Oznaka za to ime in težo že obstaja. Preveri tudi neaktivne kave.';
+                }
+            } catch (InvalidArgumentException $error) {
+                $errors['images'] = $error->getMessage();
+            }
         }
         return $errors;
     }

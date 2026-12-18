@@ -14,7 +14,8 @@ require __DIR__ . '/../shop/header.php';
 ?>
 <section class="sales staff">
     <?php require __DIR__ . '/seller-nav.php'; ?>
-    <form class="account" action="<?= escape($action) ?>" method="post">
+    <form class="account" action="<?= escape($action) ?>" method="post"
+          <?= $section === 'coffees' ? 'enctype="multipart/form-data"' : '' ?>>
         <h1><?= escape($title) ?></h1>
         <input type="hidden" name="csrf_token" value="<?= escape($token) ?>">
         <?php if ($errors): ?>

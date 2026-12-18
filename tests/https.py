@@ -516,6 +516,85 @@ def staff_navigation(client, role):
     assert 'Moj profil' in page(path + '/profile', cookie(response), context=client)
 
 
+def coffee_images(session, coffee):
+    base = '/index.php/seller/coffees'
+    add = base + '/add'
+    form = page(add, session)
+    assert 'enctype="multipart/form-data"' in form and 'name="images[]" multiple' in form
+    data = dict(coffee, name='Foto espresso', csrf_token=token(form, add))
+    assets = tmp / 'web/public/assets/images'
+    jpg = (assets / 'coffees/illy-classico-espresso-250.jpg').read_bytes()
+    webp = (assets / 'espresso.webp').read_bytes()
+    uploads = tmp / 'web/public/uploads'
+
+    def send(url, values, files, status=303):
+        boundary = 'ZrnoSlike'
+        body = bytearray()
+        for key, value in values.items():
+            body.extend(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
+        for key, content in files:
+            # Vse datoteke imajo isto ime in deklarirani tip, odloča dejanska vsebina.
+            body.extend(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"; '
+                        'filename="slika.jpg"\r\nContent-Type: image/jpeg\r\n\r\n'.encode())
+            body.extend(content + b'\r\n')
+        body.extend(f'--{boundary}--\r\n'.encode())
+        headers = {'Content-Type': 'multipart/form-data; boundary=' + boundary}
+        content, response = req(url, session, 'POST', bytes(body), status, extra=headers)
+        if status == 303:
+            assert response.getheader('Location') == base
+        return content
+
+    files = [('images[]', jpg), ('images[]', webp)]
+    send(add, dict(data, csrf_token=''), files, 403)
+    send(add, data, [files[0], ('images[]', b'ni slika')], 422)
+    send(add, data, [('images[]', jpg.ljust(2 * 1024 * 1024 + 1, b' '))], 422)
+    assert all(c['name'] != data['name'] for c in page('/api/coffees'))
+    send(add, data, files)
+    cid = str(next(c['id'] for c in page('/api/coffees') if c['name'] == data['name']))
+    api = '/api/coffees/' + cid
+    edit = base + '/edit?id=' + cid
+    first, second = [image['path'] for image in page(api)['images']]
+    assert first.endswith('.jpg') and second.endswith('.webp')
+    assert page('/' + first) == jpg and page('/' + second) == webp
+    assert first in page('/?q=foto') and second not in page('/?q=foto')
+    form = page(edit, session)
+    assert first in form and second in form
+    replace, other = re.findall(r'name="(replace\[\d+\])"', form)
+    before = set(uploads.iterdir())
+    send(add, data, files, 422)
+    changed = dict(data, price_eur='15.70')
+    send(edit, changed, [(replace, webp), (other, b'napaka')], 422)
+    foreign = re.search(r'name="(replace\[\d+\])"', page(base + '/edit?id=1', session)).group(1)
+    send(edit, changed, [(replace, webp), (foreign, jpg)], 422)
+    assert set(uploads.iterdir()) == before and page(api)['priceEur'] == '12.50'
+    assert [i['path'] for i in page(api)['images']] == [first, second]
+    send(edit, changed, [(replace, webp), ('images[]', jpg)])
+    result = page(api)
+    new, kept, last = [image['path'] for image in result['images']]
+    assert result['priceEur'] == '15.70' and kept == second and new != kept
+    assert page('/' + new) == webp and page('/' + last) == jpg
+    assert not (tmp / 'web/public' / first).exists()
+    detail = page('/?coffee=foto-espresso-300')
+    assert detail.index(new) < detail.index(kept) < detail.index(last)
+    assert new in page('/?q=foto')
+    send(edit, data, [])
+    assert page(api)['images'] == result['images']
+
+    # Zamenjava vzorčne slike spremeni pot v bazi, izvorna datoteka ostane v projektu.
+    seeded = page('/api/coffees/2')
+    original = seeded['images'][0]['path']
+    edit_seed = base + '/edit?id=2'
+    slot = re.search(r'name="(replace\[\d+\])"', page(edit_seed, session)).group(1)
+    png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+    values = {k: seeded[k] for k in ('name', 'origin', 'description', 'roast')}
+    values.update(price_eur=seeded['priceEur'], weight_grams=seeded['weightGrams'], csrf_token=data['csrf_token'])
+    send(edit_seed, values, [(slot, png)])
+    uploaded = page('/api/coffees/2')['images'][0]['path']
+    assert uploaded.endswith('.png') and page('/' + uploaded) == png
+    assert (tmp / 'web/public' / original).is_file()
+    print('Prodajalec lahko doda več slik in zamenja izbrano sliko. Katalog in API sta usklajena.')
+
+
 def sales(client, admin):
     base = '/index.php/seller'
     session = staff_session(client)
@@ -566,6 +645,7 @@ def sales(client, admin):
 
     coffee = dict(name='Test espresso', origin='Peru', description='Sadna kava',
                   roast='srednje', weight_grams=300, price_eur='12,50')
+    coffee_images(session, coffee)
     assert 'weight_grams' in visit('/coffees/add')
     for error in [dict(price_eur='-1'), dict(price_eur='2.345'), dict(weight_grams=0),
                   dict(roast='abc'), dict(name='<b>')]:

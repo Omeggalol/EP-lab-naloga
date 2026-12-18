@@ -84,7 +84,14 @@ Po [prijavi s potrdilom](https://zrno.local/index.php/login) lahko v administrac
 
 ### Prodajalec
 
-Pod običajno [prijavo](https://zrno.local/index.php/login) izberi **Prijava s potrdilom**. Prodajalec lahko ureja svoj profil, stranke in kave, aktivira ali deaktivira račune strank in kave ter obdela naročila. [Preizkus od dodajanja stranke do storna naročila](docs/17-prodajalec.md).
+Pod običajno [prijavo](https://zrno.local/index.php/login) izberi **Prijava s potrdilom**. Prodajalec lahko ureja svoj profil, stranke in kave, [dodaja in zamenja slike kave](docs/19-slike.md), aktivira ali deaktivira račune strank in kave ter obdela naročila. [Preizkus od dodajanja stranke do storna naročila](docs/17-prodajalec.md).
+
+Za nalaganje slik PHP uporablja `fileinfo`. Pri novi namestitvi `database/setup.sh --apache` pripravi mapo za slike. Če že imaš delujočo lokalno bazo in Apache na Ubuntuju, po prevzemu sprememb v korenu projekta enkrat zaženi naslednja ukaza.
+
+```sh
+mkdir -p -m 0750 web/public/uploads
+setfacl -m u:www-data:rwx web/public/uploads
+```
 
 ## Preizkus
 

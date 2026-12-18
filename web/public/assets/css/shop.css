@@ -258,4 +258,9 @@ button.staff-link:hover { background: #e1eee4; }
 .sales .negative { background: #fff0e9; color: #922e1c; }
 .sales .negative:hover { background: #f9ded1; }
 .sales textarea { min-width: 0; padding: 10px 16px; border: 1px solid #ced3ca; border-radius: 8px; font: inherit; resize: vertical; }
+.coffee-images input { width: 100%; }
+.coffee-images p { margin: 0; }
+.coffee-image { display: flex; gap: 14px; align-items: center; }
+.coffee-image img { width: 76px; height: 76px; object-fit: contain; background: #f5f3ed; border-radius: 8px; }
+.coffee-image label { flex: 1; min-width: 0; }
 .sales .profile-heading form { display: flex; flex-wrap: wrap; gap: 8px; }

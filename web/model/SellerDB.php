@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/OrderDB.php';
 require_once __DIR__ . '/CoffeeDB.php';
+require_once __DIR__ . '/../service/CoffeeImages.php';
 
 class SellerDB extends AbstractDB {
 
@@ -46,10 +47,21 @@ class SellerDB extends AbstractDB {
             ['id' => $id, 'active' => $active]);
     }
 
-    public static function saveCoffee($id, array $data) {
+    public static function getCoffeeImages($id) {
+        return parent::query(
+            'SELECT id, path, alt_text, position FROM images WHERE coffee_id = :id ORDER BY position',
+            ['id' => $id]
+        );
+    }
+
+    public static function saveCoffee($id, array $data, array $images = []) {
+        $db = self::getConnection();
+        $stored = [];
+        $replaced = [];
+        $db->beginTransaction();
         try {
             if ($id === null) {
-                parent::modify(
+                $id = parent::modify(
                     "INSERT INTO coffees (slug, name, description, origin, roast, weight_grams, price_eur)
                      VALUES (:slug, :name, :description, :origin, :roast, :weight_grams, :price_eur)", $data
                 );
@@ -61,13 +73,58 @@ class SellerDB extends AbstractDB {
                      WHERE id = :id", ['id' => $id] + $data
                 );
             }
-            return true;
-        } catch (PDOException $error) {
-            if (($error->errorInfo[1] ?? null) === 1062) {
+            if ($images) {
+                $replaced = self::saveImages($id, $data['name'], $images);
+                foreach ($images as $image) {
+                    CoffeeImages::store($image);
+                    $stored[] = $image['path'];
+                }
+            }
+            $db->commit();
+        } catch (Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            foreach ($stored as $path) {
+                CoffeeImages::discard($path);
+            }
+            if ($error instanceof PDOException && ($error->errorInfo[1] ?? null) === 1062 && isset($data['slug'])) {
                 return false;
             }
             throw $error;
         }
+        foreach ($replaced as $path) {
+            CoffeeImages::discard($path);
+        }
+        return true;
+    }
+
+    private static function saveImages($coffeeId, $name, $images) {
+        $current = self::getCoffeeImages($coffeeId);
+        $paths = array_column($current, 'path', 'id');
+        $position = $current ? end($current)['position'] : 0;
+        $replaced = [];
+        foreach ($images as $image) {
+            $params = ['coffee' => $coffeeId, 'path' => $image['path'], 'alt' => 'Embalaža kave ' . $name];
+            if ($image['id'] === null) {
+                parent::modify(
+                    'INSERT INTO images (coffee_id, path, alt_text, position)
+                     VALUES (:coffee, :path, :alt, :position)',
+                    $params + ['position' => ++$position]
+                );
+            } else {
+                // Prodajalec lahko zamenja samo sliko izbrane kave. Položaj ostane isti.
+                if (!isset($paths[$image['id']])) {
+                    throw new InvalidArgumentException('Izbrana slika ne pripada tej kavi.');
+                }
+                parent::modify(
+                    'UPDATE images SET path = :path, alt_text = :alt WHERE id = :id AND coffee_id = :coffee',
+                    $params + ['id' => $image['id']]
+                );
+                $replaced[] = $paths[$image['id']];
+            }
+        }
+        return $replaced;
     }
 
     public static function getOrders($status) {
