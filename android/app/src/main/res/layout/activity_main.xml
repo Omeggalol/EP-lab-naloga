@@ -172,33 +172,25 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="12dp">
+        android:background="#174630"
+        android:elevation="6dp"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="4dp">
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/coffeeTab"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="#174630"
+            style="@style/ShopNavigationButton"
             android:text="@string/coffee_tab" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/cartTab"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="#174630"
+            style="@style/ShopNavigationButton"
             android:text="@string/cart" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/myAccount"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="#174630"
+            style="@style/ShopNavigationButton"
             android:text="@string/account" />
     </LinearLayout>
 </LinearLayout>

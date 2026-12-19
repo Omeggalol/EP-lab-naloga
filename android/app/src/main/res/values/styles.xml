@@ -15,4 +15,18 @@
         <item name="android:fontFamily">serif</item>
         <item name="android:textSize">32sp</item>
     </style>
+    <style name="ShopNavigationButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginHorizontal">3dp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingHorizontal">8dp</item>
+        <item name="android:textColor">@color/shop_navigation_text</item>
+        <item name="android:textStyle">bold</item>
+        <item name="backgroundTint">@color/shop_navigation_tab</item>
+        <item name="cornerRadius">24dp</item>
+        <item name="rippleColor">#33FFFFFF</item>
+    </style>
 </resources>

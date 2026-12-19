@@ -195,6 +195,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateTabs() = with(binding) {
         val busy = accountModel.state.value.busy || shopModel.state.value.busy
+        coffeeTab.isSelected = page == Page.COFFEE
+        cartTab.isSelected = page == Page.CART
+        myAccount.isSelected = page == Page.ACCOUNT || page == Page.ORDERS
         coffeeTab.isEnabled = !busy && page != Page.COFFEE
         cartTab.isEnabled = !busy && page != Page.CART
         myAccount.isEnabled = !busy && page != Page.ACCOUNT
