@@ -1,7 +1,10 @@
 package si.zrno.app
 
 import android.view.LayoutInflater
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import si.zrno.app.databinding.PurchaseSummaryBinding
 import si.zrno.app.databinding.CartItemBinding
 import si.zrno.app.databinding.CartPageBinding
 
@@ -9,19 +12,25 @@ class CartScreen(private val ui: CartPageBinding, private val model: ShopModel) 
     private val context = ui.root.context
     private val inflater = LayoutInflater.from(context)
     private var displayed: Cart? = null
+    private var preview: AlertDialog? = null
+    private var displayedCheckout: Checkout? = null
 
     init {
         ui.cartRefresh.setOnClickListener { model.refreshCart() }
+        ui.checkout.setOnClickListener { model.openCheckout() }
     }
 
     fun render(state: ShopState) = with(ui) {
         val cart = state.cart
         cartLoading.isVisible = state.busy
         cartRefresh.isEnabled = !state.busy
+        checkout.isEnabled = !state.busy && cart?.canCheckout == true
         val feedback = state.message ?: state.notice?.let { context.getString(it) }
             ?: context.getString(R.string.cart_empty).takeIf { cart?.items?.isEmpty() == true }
-        cartFeedback.text = feedback
-        cartFeedback.isVisible = feedback != null
+        val orderNumber = state.orderNumber?.let { context.getString(R.string.order_placed, it) }
+        cartFeedback.text = listOfNotNull(orderNumber, feedback).joinToString("\n")
+        cartFeedback.isVisible = orderNumber != null || feedback != null
+        renderCheckout(state.checkout, state.message)
         cartTotal.isVisible = cart != null
         cartTotal.text = cart?.let { context.getString(R.string.shop_total, euros(it.total)) }
 
@@ -54,6 +63,44 @@ class CartScreen(private val ui: CartPageBinding, private val model: ShopModel) 
             row.remove.isEnabled = !state.busy
         }
     }
+    fun dispose() {
+        preview?.dismiss()
+        preview = null
+    }
+
+    private fun renderCheckout(checkout: Checkout?, message: String?) {
+        if (displayedCheckout === checkout) return
+        displayedCheckout = checkout
+        dispose()
+        if (checkout == null) return
+        val summary = PurchaseSummaryBinding.inflate(inflater)
+        summary.render(checkout.delivery, checkout.items, checkout.total, message)
+        preview = MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.checkout_title)
+            .setView(summary.root)
+            .setNegativeButton(R.string.cancel) { _, _ -> model.cancelCheckout() }
+            .setPositiveButton(R.string.confirm_order) { _, _ -> model.confirmOrder(checkout) }
+            .setOnCancelListener { model.cancelCheckout() }
+            .show()
+    }
+}
+
+internal fun PurchaseSummaryBinding.render(
+    address: Delivery,
+    items: List<PurchaseItem>,
+    total: String,
+    message: String? = null
+) {
+    val context = root.context
+    summaryMessage.isVisible = message != null
+    summaryMessage.text = message
+    deliveryAddress.text = listOf(address.name, address.street, address.postalCity).joinToString("\n")
+    purchaseItems.text = items.joinToString("\n\n") {
+        val amount = context.getString(R.string.item_amount, it.quantity, euros(it.price))
+        val subtotal = context.getString(R.string.item_subtotal, euros(it.subtotal))
+        "${it.name}\n$amount\n$subtotal"
+    }
+    purchaseTotal.text = context.getString(R.string.shop_total, euros(total))
 }
 
 internal fun euros(value: String): String = value.replace('.', ',')

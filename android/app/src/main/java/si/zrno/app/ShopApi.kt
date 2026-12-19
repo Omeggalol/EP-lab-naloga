@@ -20,6 +20,17 @@ data class Cart(
     val token: String
 )
 
+data class Delivery(val name: String, val street: String, val postalCity: String)
+
+data class PurchaseItem(val name: String, val quantity: Int, val price: String, val subtotal: String)
+
+data class Checkout(
+    val delivery: Delivery,
+    val items: List<PurchaseItem>,
+    val total: String,
+    val token: String
+)
+
 object ShopApi {
     const val MAX_QUANTITY = 65535
 
@@ -32,6 +43,37 @@ object ShopApi {
 
     fun remove(coffeeId: Int, token: String): Cart =
         parseCart(AccountApi.requestText("cart/items/$coffeeId", "DELETE", cartToken = token))
+
+    fun checkout(): Checkout {
+        val json = JSONObject(AccountApi.requestText("checkout"))
+        return Checkout(
+            parseDelivery(json.getJSONObject("delivery")),
+            parsePurchaseItems(json.getJSONArray("items")),
+            json.getString("totalEur"),
+            json.getString("checkoutToken")
+        )
+    }
+
+    fun placeOrder(token: String): Long {
+        val data = JSONObject().put("checkoutToken", token)
+        return JSONObject(AccountApi.requestText("orders", "POST", data)).getLong("id")
+    }
+
+    private fun parseDelivery(json: JSONObject) = Delivery(
+        json.getString("name"),
+        "${json.getString("street")} ${json.getString("houseNumber")}",
+        "${json.getString("postalCode")} ${json.getString("city")}"
+    )
+
+    private fun parsePurchaseItems(items: JSONArray): List<PurchaseItem> = List(items.length()) {
+        val item = items.getJSONObject(it)
+        PurchaseItem(
+            item.getString("name"),
+            item.getInt("quantity"),
+            item.getString("priceEur"),
+            item.getString("subtotalEur")
+        )
+    }
 
     private fun parseCart(body: String): Cart {
         val json = JSONObject(body)

@@ -55,4 +55,11 @@
         style="@style/ShopText.Price"
         android:paddingVertical="12dp"
         android:visibility="gone" />
+    <Button
+        android:id="@+id/checkout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:backgroundTint="#174630"
+        android:enabled="false"
+        android:text="@string/checkout_action" />
 </LinearLayout>

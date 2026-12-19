@@ -1,0 +1,36 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="12dp">
+
+        <TextView
+            android:id="@+id/summaryMessage"
+            style="@style/ShopText"
+            android:paddingBottom="12dp"
+            android:visibility="gone" />
+
+        <TextView
+            style="@style/ShopText.Price"
+            android:text="@string/delivery_address" />
+
+        <TextView
+            android:id="@+id/deliveryAddress"
+            style="@style/ShopText"
+            android:paddingBottom="12dp" />
+
+        <TextView
+            android:id="@+id/purchaseItems"
+            style="@style/ShopText"
+            android:paddingBottom="12dp" />
+
+        <TextView
+            android:id="@+id/purchaseTotal"
+            style="@style/ShopText.Price" />
+    </LinearLayout>
+</ScrollView>

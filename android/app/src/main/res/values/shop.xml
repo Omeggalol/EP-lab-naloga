@@ -16,4 +16,10 @@
     <string name="max_quantity">Največja dovoljena količina je 65535.</string>
     <string name="shop_error">Podatkov ni bilo mogoče pridobiti. Poskusi z osvežitvijo.</string>
     <string name="shop_login">Za nadaljevanje se prijavi.</string>
+    <string name="checkout_action">Zaključi nakup</string>
+    <string name="checkout_title">Predračun</string>
+    <string name="delivery_address">Naslov za dostavo</string>
+    <string name="confirm_order">Potrdi naročilo</string>
+    <string name="order_placed">Naročilo št. %1$d je oddano.</string>
+    <string name="order_uncertain">Oddaje ni bilo mogoče potrditi. Pred ponovitvijo preveri Moja naročila.</string>
 </resources>

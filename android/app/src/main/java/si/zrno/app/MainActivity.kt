@@ -123,6 +123,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onDestroy() {
+        cartScreen.dispose()
+        super.onDestroy()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         screen.rememberProfile()
         outState.putString("page", page.name)

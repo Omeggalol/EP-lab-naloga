@@ -11,6 +11,8 @@ import java.io.IOException
 
 data class ShopState(
     val cart: Cart? = null,
+    val checkout: Checkout? = null,
+    val orderNumber: Long? = null,
     val busy: Boolean = false,
     val message: String? = null,
     val notice: Int? = null,
@@ -49,6 +51,54 @@ class ShopModel : ViewModel() {
         submit { changeCart { ShopApi.remove(item.coffeeId, cart.token) } }
     }
 
+    fun openCheckout() {
+        val cart = state.value.cart ?: return
+        if (!cart.canCheckout) return
+        submit { checkout(cart) }
+    }
+
+    fun cancelCheckout() {
+        state.value = state.value.copy(checkout = null, message = null)
+    }
+
+    fun confirmOrder(checkout: Checkout) {
+        if (state.value.checkout !== checkout || state.value.cart == null) return
+        submit {
+            val orderNumber = try {
+                ShopApi.placeOrder(checkout.token)
+            } catch (error: AccountError) {
+                if (error.code == "invalid_token" || error.code == "checkout_changed") {
+                    return@submit checkout(ShopApi.cart(), error.message)
+                }
+                if (error.code == "not_logged_in") throw error
+                return@submit ShopState(notice = R.string.order_uncertain)
+            } catch (_: IOException) {
+                return@submit ShopState(notice = R.string.order_uncertain)
+            } catch (_: JSONException) {
+                return@submit ShopState(notice = R.string.order_uncertain)
+            }
+
+            // Številko naročila prikažemo tudi, če osvežitev košarice spodleti.
+            try {
+                ShopState(cart = ShopApi.cart(), orderNumber = orderNumber)
+            } catch (_: IOException) {
+                ShopState(orderNumber = orderNumber, notice = R.string.shop_error)
+            } catch (_: JSONException) {
+                ShopState(orderNumber = orderNumber, notice = R.string.shop_error)
+            }
+        }
+    }
+
+    private fun checkout(cart: Cart, message: String? = null): ShopState {
+        if (!cart.canCheckout) return ShopState(cart = cart, message = message)
+        return try {
+            ShopState(cart = cart, checkout = ShopApi.checkout(), message = message)
+        } catch (error: AccountError) {
+            if (error.code != "cannot_checkout") throw error
+            ShopState(cart = ShopApi.cart(), message = error.message)
+        }
+    }
+
     private fun changeCart(change: () -> Cart): ShopState {
         return try {
             ShopState(cart = change())
@@ -61,7 +111,7 @@ class ShopModel : ViewModel() {
     private fun submit(action: () -> ShopState) {
         val previous = state.value
         if (previous.busy) return
-        state.value = previous.copy(busy = true, message = null, notice = null)
+        state.value = previous.copy(busy = true, checkout = null, message = null, notice = null)
         viewModelScope.launch {
             state.value = try {
                 withContext(Dispatchers.IO) { action() }
@@ -69,7 +119,7 @@ class ShopModel : ViewModel() {
                 if (error.code == "not_logged_in") {
                     ShopState(expired = true)
                 } else {
-                    previous.copy(message = error.message)
+                    previous.copy(checkout = null, message = error.message)
                 }
             } catch (_: IOException) {
                 ShopState(notice = R.string.shop_error)
