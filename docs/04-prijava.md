@@ -4,6 +4,18 @@ Peti korak na veji `feature/auth` je prijava obstoječe stranke. Pri [registraci
 
 ## Preizkus v brskalniku
 
+### Testni račun kupca
+
+Za ročni preizkus na lokalnem strežniku `zrno.local` je v bazi registriran Janko Primer.
+
+- E-pošta: `example2@test.net`
+- Geslo: `12345678`
+- [Prijava](https://zrno.local/index.php/login)
+
+Račun je namenjen lokalnemu preizkušanju. Če uporabljata ločeni lokalni bazi, ga na drugi namestitvi ustvarita z enakimi prijavnimi podatki.
+
+### Postopek preizkusa
+
 1. Za preizkus odpri zasebno okno. Če testnega računa še nimaš, ga ustvari na [registraciji](https://localhost/netbeans/EP-lab-naloga/web/public/index.php/register) z izmišljenimi podatki. Če brskalnik ne zaupa lokalnemu potrdilu, z osebo B preveri nastavitve HTTPS.
 2. Na potrditvi klikni **Prijavi se**. Do [prijavnega obrazca](https://localhost/netbeans/EP-lab-naloga/web/public/index.php/login) prideš tudi prek povezave **Prijava** na vrhu kataloga.
 3. Vpiši e-poštni naslov testne stranke in napačno geslo. Obrazec znova prikaže e-poštni naslov in prazno polje za geslo. Pri neznanem naslovu, napačnem geslu, deaktiviranem računu in računu osebja dobiš isto sporočilo.

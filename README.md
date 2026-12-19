@@ -95,6 +95,8 @@ setfacl -m u:www-data:rwx web/public/uploads
 
 ## Preizkus
 
+Za ročni preizkus prijave kupca uporabita [testni račun Janka Primer](docs/04-prijava.md#testni-račun-kupca).
+
 Za celoten samodejni preizkus na Ubuntuju zaženita naslednji ukaz brez `sudo`.
 
 ```sh
