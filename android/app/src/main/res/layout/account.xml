@@ -57,6 +57,13 @@
         android:backgroundTint="#174630"
         android:text="@string/change" />
 
+    <Button
+        android:id="@+id/myOrders"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:backgroundTint="#174630"
+        android:text="@string/orders" />
+
     <EditText
         android:id="@+id/firstName"
         android:layout_width="match_parent"

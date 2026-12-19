@@ -13,6 +13,8 @@ data class ShopState(
     val cart: Cart? = null,
     val checkout: Checkout? = null,
     val orderNumber: Long? = null,
+    val orders: List<OrderSummary>? = null,
+    val order: OrderDetail? = null,
     val busy: Boolean = false,
     val message: String? = null,
     val notice: Int? = null,
@@ -88,6 +90,10 @@ class ShopModel : ViewModel() {
             }
         }
     }
+
+    fun loadOrders() = submit { ShopState(orders = ShopApi.orders()) }
+
+    fun loadOrder(id: Long) = submit { ShopState(order = ShopApi.order(id)) }
 
     private fun checkout(cart: Cart, message: String? = null): ShopState {
         if (!cart.canCheckout) return ShopState(cart = cart, message = message)

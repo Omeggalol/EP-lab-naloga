@@ -22,4 +22,8 @@
     <string name="confirm_order">Potrdi naročilo</string>
     <string name="order_placed">Naročilo št. %1$d je oddano.</string>
     <string name="order_uncertain">Oddaje ni bilo mogoče potrditi. Pred ponovitvijo preveri Moja naročila.</string>
+    <string name="orders">Moja naročila</string>
+    <string name="orders_empty">Naročil še ni.</string>
+    <string name="order_number">Naročilo št. %1$d</string>
+    <string name="order_status_date">%1$s · %2$s</string>
 </resources>

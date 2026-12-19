@@ -39,3 +39,17 @@ Po uvedbi prijave bo spodnja vrstica vsebovala Kave, Košarica in Moj račun. Na
 | A6 | Moj račun → Moja naročila → izbrano naročilo. | GET /api/orders vrne številko, čas, statusLabel in znesek. GET /api/orders/{id} vrne tudi naslov in postavke ob nakupu. |
 
 Ob poteku seje ponudi prijavo. Če strežnik zavrne žeton, znova pridobi podatke za zadevni obrazec. Pri neuspešni oddaji naročila naj stranka pred ponovitvijo preveri zgodovino.
+
+## Izvedba A4–A6
+
+- [CartScreen.kt](app/src/main/java/si/zrno/app/CartScreen.kt) poveže XML košarico z gumbi po vzoru vaje s števcem. Pri dodajanju aplikacija prebere trenutno količino in žeton, nato pošlje končno količino. Pri vsaki spremembi zamenja prikaz s celotno košarico iz odgovora. Cene in seštevke določi strežnik.
+- [ShopApi.kt](app/src/main/java/si/zrno/app/ShopApi.kt) za košarico, predračun in naročila uporablja isti odjemalec OkHttp in sejni piškotek kot prijava. [ShopModel.kt](app/src/main/java/si/zrno/app/ShopModel.kt) izvaja zahteve zunaj glavne niti. Po vzoru vaje `android-ws.zip` med čakanjem prikaže nalaganje, nato podatke ali sporočilo o napaki.
+- Predračun v [purchase_summary.xml](app/src/main/res/layout/purchase_summary.xml) prikaže podatke iz `GET /api/checkout`. Gumb **Potrdi naročilo** pošlje žeton strežniku. Če se podatki medtem spremenijo, aplikacija pridobi nov predračun in znova počaka na potrditev.
+- [OrdersScreen.kt](app/src/main/java/si/zrno/app/OrdersScreen.kt) prikaže seznam naročil in podrobnosti. Oznako trenutnega stanja, dostavni naslov ter cene ob nakupu prebere iz odgovora API-ja.
+
+### Ročni preizkus nakupa
+
+1. V katalogu brez prijave izberi kavo in tapni **Dodaj v košarico**. Prijavi se s testnim računom. V košarici preveri dodano kavo, spremeni količino in jo odstrani.
+2. V spletni trgovini se prijavi z istim testnim računom. Spremeni količino na spletu in v aplikaciji tapni **Osveži**. Nato spremeni količino v aplikaciji, osveži spletno košarico in primerjaj postavke ter skupni znesek.
+3. Odpri predračun in ga prekliči. Preveri, da košarica ostane. Predračun odpri znova, spremeni količino v brskalniku in tapni **Potrdi naročilo**. Preveri, da aplikacija pokaže nov predračun in počaka na novo potrditev.
+4. Potrdi nakup s testnim računom. Preveri številko naročila, prazno košarico ter stanje, naslov in postavke v **Moj račun → Moja naročila**.

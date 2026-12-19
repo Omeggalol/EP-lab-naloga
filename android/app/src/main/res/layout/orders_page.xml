@@ -1,0 +1,59 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="10dp">
+
+        <TextView
+            android:id="@+id/ordersTitle"
+            style="@style/ShopText.Title"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:text="@string/orders" />
+
+        <Button
+            android:id="@+id/ordersRefresh"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:backgroundTint="#174630"
+            android:text="@string/refresh" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/ordersLoading"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/ordersFeedback"
+        style="@style/ShopText"
+        android:accessibilityLiveRegion="polite"
+        android:paddingHorizontal="20dp"
+        android:visibility="gone" />
+
+    <ListView
+        android:id="@+id/ordersList"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:paddingHorizontal="20dp"
+        android:divider="#DEDFD6"
+        android:dividerHeight="1dp"
+        android:visibility="gone" />
+
+    <include
+        android:id="@+id/orderDetail"
+        layout="@layout/purchase_summary"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:visibility="gone" />
+</LinearLayout>

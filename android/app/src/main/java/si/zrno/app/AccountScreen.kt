@@ -65,7 +65,7 @@ class AccountScreen(private val ui: AccountBinding, private val model: AccountMo
         val editing = state.profile != null && !state.changingPassword
         name.isVisible = signedIn
         name.text = state.name
-        for (view in listOf(logout, edit, change)) view.isVisible = menu
+        for (view in listOf(logout, edit, change, myOrders)) view.isVisible = menu
         for (view in listOf(email, password, login)) view.isVisible = !signedIn
         if (signedIn) {
             email.text.clear()

@@ -33,7 +33,9 @@ class MainActivity : AppCompatActivity() {
     private val accountModel by viewModels<AccountModel>()
     private val shopModel by viewModels<ShopModel>()
     private lateinit var cartScreen: CartScreen
-    private enum class Page { COFFEE, CART, ACCOUNT }
+    private lateinit var ordersScreen: OrdersScreen
+    private enum class Page { COFFEE, CART, ACCOUNT, ORDERS }
+    private var selectedOrderId: Long? = null
     private var page = Page.COFFEE
     private var afterLogin: Page? = null
     private var pendingCoffeeId = 0
@@ -62,10 +64,13 @@ class MainActivity : AppCompatActivity() {
         show(savedInstanceState?.getInt("coffeeId") ?: 0)
         screen = AccountScreen(binding.account, accountModel)
         cartScreen = CartScreen(binding.cartPage, shopModel)
+        ordersScreen = OrdersScreen(binding.ordersPage, ::openOrders) { openOrders(selectedOrderId) }
         pageBack = onBackPressedDispatcher.addCallback(this, enabled = false) {
             if (shopModel.state.value.busy || accountModel.state.value.busy) return@addCallback
             if (page == Page.ACCOUNT && accountModel.state.value.profile != null) {
                 accountModel.cancel()
+            } else if (page == Page.ORDERS) {
+                if (selectedOrderId != null) openOrders() else showPage(Page.ACCOUNT)
             } else {
                 if (page == Page.ACCOUNT) cancelLogin()
                 showPage(Page.COFFEE)
@@ -81,12 +86,14 @@ class MainActivity : AppCompatActivity() {
             showPage(Page.ACCOUNT)
         }
         binding.addToCart.setOnClickListener { openCart(selectedId) }
+        binding.account.myOrders.setOnClickListener { openOrders() }
+        selectedOrderId = savedInstanceState?.getLong("orderId")?.takeIf { it > 0 }
 
         afterLogin = savedInstanceState?.getString("afterLogin")?.let(Page::valueOf)
         pendingCoffeeId = savedInstanceState?.getInt("pendingCoffeeId") ?: 0
         val restored = savedInstanceState?.getString("page")?.let(Page::valueOf) ?: Page.COFFEE
-        if (restored == Page.CART && AccountApi.firstName == null) {
-            requireLogin(Page.CART)
+        if (restored in listOf(Page.CART, Page.ORDERS) && AccountApi.firstName == null) {
+            requireLogin(restored)
         } else {
             showPage(restored)
         }
@@ -100,11 +107,13 @@ class MainActivity : AppCompatActivity() {
                 binding.feedback.text = feedback
                 binding.feedback.isVisible = feedback != null
                 if (feedback != null) binding.accountPage.scrollTo(0, 0)
-                if (state.name != null && afterLogin == Page.CART) {
-                    val coffeeId = pendingCoffeeId
-                    cancelLogin()
-                    openCart(coffeeId)
-                } else if (state.name == null && !state.busy && !shopModel.state.value.expired) {
+                if (state.name != null) {
+                    when (afterLogin) {
+                        Page.CART -> openCart(pendingCoffeeId)
+                        Page.ORDERS -> openOrders(selectedOrderId)
+                        else -> Unit
+                    }
+                } else if (!state.busy && !shopModel.state.value.expired) {
                     shopModel.clear()
                 }
                 updateTabs()
@@ -114,9 +123,10 @@ class MainActivity : AppCompatActivity() {
             shopModel.state.collect { state ->
                 if (state.expired) {
                     shopModel.clear()
-                    requireLogin(Page.CART)
+                    requireLogin(page)
                 } else {
                     cartScreen.render(state)
+                    ordersScreen.render(state, selectedOrderId)
                 }
                 updateTabs()
             }
@@ -134,6 +144,7 @@ class MainActivity : AppCompatActivity() {
         outState.putString("afterLogin", afterLogin?.name)
         outState.putInt("pendingCoffeeId", pendingCoffeeId)
         outState.putInt("coffeeId", selectedId)
+        selectedOrderId?.let { outState.putLong("orderId", it) }
         super.onSaveInstanceState(outState)
     }
 
@@ -145,6 +156,17 @@ class MainActivity : AppCompatActivity() {
         cancelLogin()
         showPage(Page.CART)
         if (coffeeId == 0) shopModel.refreshCart() else shopModel.add(coffeeId)
+    }
+
+    private fun openOrders(id: Long? = null) {
+        selectedOrderId = id
+        if (AccountApi.firstName == null) {
+            requireLogin(Page.ORDERS)
+            return
+        }
+        cancelLogin()
+        showPage(Page.ORDERS)
+        if (id == null) shopModel.loadOrders() else shopModel.loadOrder(id)
     }
 
     private fun requireLogin(destination: Page, coffeeId: Int = 0) {
@@ -166,6 +188,7 @@ class MainActivity : AppCompatActivity() {
         shop.isVisible = page == Page.COFFEE
         cartPage.root.isVisible = page == Page.CART
         accountPage.isVisible = page == Page.ACCOUNT
+        ordersPage.root.isVisible = page == Page.ORDERS
         pageBack.isEnabled = page != Page.COFFEE
         updateTabs()
     }

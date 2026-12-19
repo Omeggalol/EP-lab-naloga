@@ -123,6 +123,14 @@
         android:layout_weight="1"
         android:visibility="gone" />
 
+    <include
+        android:id="@+id/ordersPage"
+        layout="@layout/orders_page"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:visibility="gone" />
+
     <ScrollView
         android:id="@+id/accountPage"
         android:layout_width="match_parent"

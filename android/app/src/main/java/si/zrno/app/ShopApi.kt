@@ -31,6 +31,14 @@ data class Checkout(
     val token: String
 )
 
+data class OrderSummary(val id: Long, val createdAt: String, val statusLabel: String, val total: String)
+
+data class OrderDetail(
+    val summary: OrderSummary,
+    val delivery: Delivery,
+    val items: List<PurchaseItem>
+)
+
 object ShopApi {
     const val MAX_QUANTITY = 65535
 
@@ -58,6 +66,27 @@ object ShopApi {
         val data = JSONObject().put("checkoutToken", token)
         return JSONObject(AccountApi.requestText("orders", "POST", data)).getLong("id")
     }
+
+    fun orders(): List<OrderSummary> {
+        val orders = JSONArray(AccountApi.requestText("orders"))
+        return List(orders.length()) { parseOrder(orders.getJSONObject(it)) }
+    }
+
+    fun order(id: Long): OrderDetail {
+        val json = JSONObject(AccountApi.requestText("orders/$id"))
+        return OrderDetail(
+            parseOrder(json),
+            parseDelivery(json.getJSONObject("delivery")),
+            parsePurchaseItems(json.getJSONArray("items"))
+        )
+    }
+
+    private fun parseOrder(json: JSONObject) = OrderSummary(
+        json.getLong("id"),
+        json.getString("createdAt"),
+        json.getString("statusLabel"),
+        json.getString("totalEur")
+    )
 
     private fun parseDelivery(json: JSONObject) = Delivery(
         json.getString("name"),
