@@ -1,6 +1,6 @@
 # Zrno za Android
 
-Obiskovalec si lahko brez prijave ogleda ponudbo. Prijava bo potrebna ob prvem dostopu do osebnih podatkov ali košarice.
+Obiskovalec si lahko brez prijave ogleda ponudbo. Za profil, košarico in naročila potrebuje račun stranke. Skrbniki in prodajalci se prijavljajo v spletni del z ustreznim računom osebja. Če obiskovalec brez prijave izbere **Dodaj v košarico**, aplikacija po uspešni prijavi doda izbrano kavo in odpre košarico.
 
 ## Izvedeni del — katalog
 
@@ -16,18 +16,18 @@ V glavi je znamka Zrno. Na seznamu je desno gumb Osveži, pri podrobnostih pa Na
 
 - Podobno kot v [vaji s števcem](../vaje/MainActivity.kt) poveže MainActivity zaslon s Kotlinom prek View Binding. Ob zasuku si zapomni ID kave. Vrednost 0 označuje seznam.
 - [activity_main.xml](app/src/main/res/layout/activity_main.xml) vsebuje seznam in prikaz podrobnosti. Adapter napolni [coffee.xml](app/src/main/res/layout/coffee.xml) za vsako vrstico. Isti prikaz je vključen na vrhu podrobnosti. [photo.xml](app/src/main/res/layout/photo.xml) predstavlja eno fotografijo.
-- Po vzoru android-ws.zip zaslon sproži zahtevo in prikaže rezultat ali napako. [CoffeeApi.kt](app/src/main/java/si/zrno/app/CoffeeApi.kt) izvede GET prek HttpsURLConnection in prebere JSON. MainActivity uporabi Dispatchers.IO za omrežje in dekodiranje, nato posodobi poglede na glavni niti.
+- Po vzoru android-ws.zip zaslon sproži zahtevo in prikaže rezultat ali napako. [CoffeeApi.kt](app/src/main/java/si/zrno/app/CoffeeApi.kt) izvede GET prek OkHttp in prebere JSON. MainActivity uporabi Dispatchers.IO za omrežje in dekodiranje, nato posodobi poglede na glavni niti.
 - GET /api/coffees vrne aktivne kave. GET /api/coffees/{id} doda opis in relativne poti slik. PHP filtrira neaktivne izdelke. Ob menjavi zaslona aplikacija prekliče opravilo, da pozen odgovor ne zamenja novega prikaza.
 
 ### Ročni preizkus
 
-1. Na virtualki zaženi Apache in MySQL. V brskalniku emulatorja preveri https://zrno.local/index.php/api/coffees. Pričakuj tabelo JSON. Gostitelj mora biti dosegljiv z naprave, ime se mora ujemati s potrdilom in aplikacija mora zaupati izdajatelju. Če uporabljaš drug naslov, spremeni base v CoffeeApi.kt. Ohrani končno poševnico.
+1. Na virtualki zaženi Apache in MySQL. Aplikacija preslika `zrno.local` na `192.168.56.101` prek odjemalca OkHttp. Osnovni naslov je `https://zrno.local/api/` v CoffeeApi.kt. Android zaupa javnemu CA Zrna za to domeno prek `network_security_config.xml`. Za preizkus iz Windowsa uporabi `curl.exe --resolve zrno.local:443:192.168.56.101 --cacert ../infra/apache/zrno-ca.crt --ssl-revoke-best-effort https://zrno.local/api/coffees`. Pričakuj tabelo JSON.
 2. V Android Studiu zaženi app na API 28 ali novejšem. Primerjaj ceno in težo prve kave z JSON. Odpri kavo in primerjaj opis ter slike z odgovorom za njen ID.
 3. Zavrti napravo, preveri izbrano kavo in se vrni na seznam. Izklopi omrežje, izberi Osveži in preveri sporočilo. Ponovno vklopi omrežje in osveži ponudbo.
 
-## Načrt nadaljnjih zaslonov
+## Račun, košarica in naročila
 
-Po uvedbi prijave bo spodnja vrstica vsebovala Kave, Košarica in Moj račun. Naročila bodo dostopna iz računa. Ob prijavi se uporabnik vrne na zaslon, kjer je začel. Vse poti in polja določa [pogodba API](../docs/API.md).
+Spodnja pasica vsebuje **Kave**, **Košarica** in **Moj račun**. Izbrani zavihek ima svetlo zaobljeno ozadje na temno zeleni pasici. Pri ogledu naročil ostane označen **Moj račun**. Poti in polja določa [pogodba API](../docs/API.md).
 
 | Korak | Zaslon in pot uporabnika | Podatki in odziv |
 | --- | --- | --- |
@@ -39,6 +39,12 @@ Po uvedbi prijave bo spodnja vrstica vsebovala Kave, Košarica in Moj račun. Na
 | A6 | Moj račun → Moja naročila → izbrano naročilo. | GET /api/orders vrne številko, čas, statusLabel in znesek. GET /api/orders/{id} vrne tudi naslov in postavke ob nakupu. |
 
 Ob poteku seje ponudi prijavo. Če strežnik zavrne žeton, znova pridobi podatke za zadevni obrazec. Pri neuspešni oddaji naročila naj stranka pred ponovitvijo preveri zgodovino.
+
+## Izvedba A1 in A2
+
+[account.xml](app/src/main/res/layout/account.xml) določa obrazca za prijavo in profil. [AccountScreen.kt](app/src/main/java/si/zrno/app/AccountScreen.kt) poveže gumbe in vnose prek View Bindinga po vzoru vaje s števcem. [AccountModel.kt](app/src/main/java/si/zrno/app/AccountModel.kt) izvaja zahteve zunaj glavne niti in med čakanjem prikaže nalaganje po vzoru vaje `android-ws.zip`. [AccountApi.kt](app/src/main/java/si/zrno/app/AccountApi.kt) v pomnilniku hrani sejni piškotek in ga po spremembi gesla zamenja z novim iz odgovora strežnika.
+
+Za preizkus se v zavihku **Moj račun** prijavi s testnim računom stranke in preveri prikaz imena. Odpri **Uredi profil**, preveri seznam pošt in shrani spremembo. Obrazec za spremembo gesla preizkusi na lastnem testnem računu. Preveri, da po spremembi ostaneš prijavljen. Nato se odjavi in preveri, da košarica ponovno zahteva prijavo.
 
 ## Izvedba A4–A6
 
