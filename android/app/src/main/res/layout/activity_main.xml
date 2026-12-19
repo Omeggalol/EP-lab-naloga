@@ -99,6 +99,13 @@
                     style="@style/ShopText"
                     android:paddingBottom="18dp" />
 
+                <Button
+                    android:id="@+id/addToCart"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:backgroundTint="#174630"
+                    android:text="@string/add_to_cart" />
+
                 <LinearLayout
                     android:id="@+id/gallery"
                     android:layout_width="match_parent"
@@ -107,6 +114,14 @@
             </LinearLayout>
         </ScrollView>
     </LinearLayout>
+
+    <include
+        android:id="@+id/cartPage"
+        layout="@layout/cart_page"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:visibility="gone" />
 
     <ScrollView
         android:id="@+id/accountPage"
@@ -159,6 +174,15 @@
             android:layout_weight="1"
             android:textColor="#174630"
             android:text="@string/coffee_tab" />
+
+        <Button
+            android:id="@+id/cartTab"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="#174630"
+            android:text="@string/cart" />
 
         <Button
             android:id="@+id/myAccount"

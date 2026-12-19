@@ -1,0 +1,58 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:paddingVertical="10dp">
+
+        <TextView
+            style="@style/ShopText.Title"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:text="@string/cart" />
+
+        <Button
+            android:id="@+id/cartRefresh"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:backgroundTint="#174630"
+            android:text="@string/refresh" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/cartLoading"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/cartFeedback"
+        style="@style/ShopText"
+        android:accessibilityLiveRegion="polite"
+        android:paddingBottom="8dp"
+        android:visibility="gone" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:id="@+id/cartItems"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
+    <TextView
+        android:id="@+id/cartTotal"
+        style="@style/ShopText.Price"
+        android:paddingVertical="12dp"
+        android:visibility="gone" />
+</LinearLayout>

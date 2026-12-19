@@ -6,6 +6,7 @@ import android.util.LruCache
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
@@ -30,6 +31,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var screen: AccountScreen
     private val accountModel by viewModels<AccountModel>()
+    private val shopModel by viewModels<ShopModel>()
+    private lateinit var cartScreen: CartScreen
+    private enum class Page { COFFEE, CART, ACCOUNT }
+    private var page = Page.COFFEE
+    private var afterLogin: Page? = null
+    private var pendingCoffeeId = 0
+    private lateinit var pageBack: OnBackPressedCallback
     private var request: Job? = null
     private var selectedId = 0
     private val back by lazy {
@@ -53,40 +61,116 @@ class MainActivity : AppCompatActivity() {
         }
         show(savedInstanceState?.getInt("coffeeId") ?: 0)
         screen = AccountScreen(binding.account, accountModel)
-        val accountBack = onBackPressedDispatcher.addCallback(this, enabled = false) {
-            if (accountModel.state.value.profile != null) {
+        cartScreen = CartScreen(binding.cartPage, shopModel)
+        pageBack = onBackPressedDispatcher.addCallback(this, enabled = false) {
+            if (shopModel.state.value.busy || accountModel.state.value.busy) return@addCallback
+            if (page == Page.ACCOUNT && accountModel.state.value.profile != null) {
                 accountModel.cancel()
             } else {
-                binding.coffeeTab.performClick()
+                if (page == Page.ACCOUNT) cancelLogin()
+                showPage(Page.COFFEE)
             }
         }
-        fun accountTab(open: Boolean) = with(binding) {
-            shop.isVisible = !open
-            accountPage.isVisible = open
-            accountBack.isEnabled = open
-            coffeeTab.isEnabled = open
-            myAccount.isEnabled = !open
+        binding.coffeeTab.setOnClickListener {
+            cancelLogin()
+            showPage(Page.COFFEE)
         }
-        binding.coffeeTab.setOnClickListener { accountTab(false) }
-        binding.myAccount.setOnClickListener { accountTab(true) }
-        accountTab(savedInstanceState?.getBoolean("account") == true)
+        binding.cartTab.setOnClickListener { openCart() }
+        binding.myAccount.setOnClickListener {
+            cancelLogin()
+            showPage(Page.ACCOUNT)
+        }
+        binding.addToCart.setOnClickListener { openCart(selectedId) }
+
+        afterLogin = savedInstanceState?.getString("afterLogin")?.let(Page::valueOf)
+        pendingCoffeeId = savedInstanceState?.getInt("pendingCoffeeId") ?: 0
+        val restored = savedInstanceState?.getString("page")?.let(Page::valueOf) ?: Page.COFFEE
+        if (restored == Page.CART && AccountApi.firstName == null) {
+            requireLogin(Page.CART)
+        } else {
+            showPage(restored)
+        }
+
         lifecycleScope.launch {
             accountModel.state.collect { state ->
                 screen.render(state)
                 binding.accountLoading.isVisible = state.busy
                 val feedback = state.message ?: state.notice?.let { getString(it) }
+                    ?: getString(R.string.shop_login).takeIf { afterLogin != null }
                 binding.feedback.text = feedback
                 binding.feedback.isVisible = feedback != null
                 if (feedback != null) binding.accountPage.scrollTo(0, 0)
+                if (state.name != null && afterLogin == Page.CART) {
+                    val coffeeId = pendingCoffeeId
+                    cancelLogin()
+                    openCart(coffeeId)
+                } else if (state.name == null && !state.busy && !shopModel.state.value.expired) {
+                    shopModel.clear()
+                }
+                updateTabs()
+            }
+        }
+        lifecycleScope.launch {
+            shopModel.state.collect { state ->
+                if (state.expired) {
+                    shopModel.clear()
+                    requireLogin(Page.CART)
+                } else {
+                    cartScreen.render(state)
+                }
+                updateTabs()
             }
         }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         screen.rememberProfile()
-        outState.putBoolean("account", binding.accountPage.isVisible)
+        outState.putString("page", page.name)
+        outState.putString("afterLogin", afterLogin?.name)
+        outState.putInt("pendingCoffeeId", pendingCoffeeId)
         outState.putInt("coffeeId", selectedId)
         super.onSaveInstanceState(outState)
+    }
+
+    private fun openCart(coffeeId: Int = 0) {
+        if (AccountApi.firstName == null) {
+            requireLogin(Page.CART, coffeeId)
+            return
+        }
+        cancelLogin()
+        showPage(Page.CART)
+        if (coffeeId == 0) shopModel.refreshCart() else shopModel.add(coffeeId)
+    }
+
+    private fun requireLogin(destination: Page, coffeeId: Int = 0) {
+        afterLogin = destination
+        pendingCoffeeId = coffeeId
+        accountModel.cancel()
+        showPage(Page.ACCOUNT)
+        binding.feedback.setText(R.string.shop_login)
+        binding.feedback.isVisible = true
+    }
+
+    private fun cancelLogin() {
+        afterLogin = null
+        pendingCoffeeId = 0
+    }
+
+    private fun showPage(destination: Page) = with(binding) {
+        page = destination
+        shop.isVisible = page == Page.COFFEE
+        cartPage.root.isVisible = page == Page.CART
+        accountPage.isVisible = page == Page.ACCOUNT
+        pageBack.isEnabled = page != Page.COFFEE
+        updateTabs()
+    }
+
+    private fun updateTabs() = with(binding) {
+        val busy = accountModel.state.value.busy || shopModel.state.value.busy
+        coffeeTab.isEnabled = !busy && page != Page.COFFEE
+        cartTab.isEnabled = !busy && page != Page.CART
+        myAccount.isEnabled = !busy && page != Page.ACCOUNT
+        addToCart.isEnabled = !busy
     }
 
     private fun show(id: Int, refresh: Boolean = false): Unit = with(binding) {

@@ -32,19 +32,29 @@ object AccountApi : CookieJar {
         firstName = null
     }
 
-    private fun request(path: String, method: String, data: JSONObject? = null): JSONObject {
+    private fun request(path: String, method: String, data: JSONObject? = null): JSONObject =
+        JSONObject(requestText(path, method, data))
+
+    internal fun requestText(
+        path: String,
+        method: String = "GET",
+        data: JSONObject? = null,
+        cartToken: String? = null
+    ): String {
         val request = Request.Builder()
             .url(CoffeeApi.apiBase.newBuilder().addPathSegments(path).build())
             .method(method, data?.toString()?.toRequestBody("application/json".toMediaType()))
+            .apply { if (cartToken != null) header("X-Cart-Token", cartToken) }
             .build()
         CoffeeApi.client.newCall(request).execute().use { response ->
-            val json = JSONObject(response.body?.string() ?: throw IOException())
+            val body = response.body?.string() ?: throw IOException()
             if (!response.isSuccessful) {
+                val json = JSONObject(body)
                 val code = json.getString("code")
                 if (code == "not_logged_in" || (path == "logout" && code == "invalid_token")) clear()
                 throw AccountError(code, json.getString("message"))
             }
-            return json
+            return body
         }
     }
 
