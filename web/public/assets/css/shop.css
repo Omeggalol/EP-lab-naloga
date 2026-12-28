@@ -258,9 +258,56 @@ button.staff-link:hover { background: #e1eee4; }
 .sales .negative { background: #fff0e9; color: #922e1c; }
 .sales .negative:hover { background: #f9ded1; }
 .sales textarea { min-width: 0; padding: 10px 16px; border: 1px solid #ced3ca; border-radius: 8px; font: inherit; resize: vertical; }
-.coffee-images input { width: 100%; }
+.coffee-images label { min-width: 0; }
+.coffee-images input[type="file"] { width: 100%; padding: 5px; font-size: 14px; }
+.coffee-images input::file-selector-button {
+    padding: 8px 10px;
+    margin-right: 10px;
+    border: 0;
+    border-radius: 5px;
+    color: #174630;
+    background: #e1eee4;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
 .coffee-images p { margin: 0; }
-.coffee-image { display: flex; gap: 14px; align-items: center; }
-.coffee-image img { width: 76px; height: 76px; object-fit: contain; background: #f5f3ed; border-radius: 8px; }
-.coffee-image label { flex: 1; min-width: 0; }
+.coffee-image {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 12px;
+    border: 1px solid #dedfd6;
+    border-radius: 12px;
+    background: white;
+}
+.coffee-preview {
+    display: grid;
+    place-items: center;
+    background: #f5f3ed;
+    border-radius: 8px;
+    height: 84px;
+}
+.coffee-preview img { width: 100%; height: 84px; object-fit: contain; }
+.coffee-image-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 14px;
+    min-height: 44px;
+    background: #b4232d;
+    font-size: 15px;
+    font-weight: 600;
+}
+.coffee-image-remove:hover { background: #941b25; }
+.coffee-image.is-removed .coffee-preview { opacity: .45; }
+.coffee-image.is-removed button { background: #44594e; }
+.coffee-image.is-removed svg, .coffee-image label[hidden] { display: none; }
+.removal-status { color: #922e1c; font-size: 15px; }
+@media (max-width: 580px) {
+    .coffee-image { grid-template-columns: 72px minmax(0, 1fr); gap: 10px; }
+    .coffee-image-remove { grid-column: 1 / -1; }
+}
 .sales .profile-heading form { display: flex; flex-wrap: wrap; gap: 8px; }

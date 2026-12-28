@@ -579,6 +579,14 @@ def coffee_images(session, coffee):
     assert new in page('/?q=foto')
     send(edit, data, [])
     assert page(api)['images'] == result['images']
+    first_id = re.search(r'name="remove_images\[\]" value="(\d+)"', page(edit, session)).group(1)
+    foreign_id = re.search(r'\d+', foreign).group()
+    send(edit, dict(data, **{'remove_images[]': foreign_id}), [], 422)
+    send(edit, dict(data, **{'remove_images[]': first_id}), [(replace, jpg)], 422)
+    assert page(api)['images'] == result['images'] and page('/' + new) == webp
+    send(edit, dict(data, **{'remove_images[]': first_id}), [])
+    assert [image['path'] for image in page(api)['images']] == [kept, last]
+    assert kept in page('/?q=foto') and not (tmp / 'web/public' / new).exists()
 
     # Zamenjava vzorčne slike spremeni pot v bazi, izvorna datoteka ostane v projektu.
     seeded = page('/api/coffees/2')
