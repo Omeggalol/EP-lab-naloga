@@ -27,8 +27,9 @@ class OrderDB extends AbstractDB {
         // Pred branjem postavk preverimo, ali naročilo pripada prijavljeni stranki.
         $rows = parent::query(
             "SELECT id, created_at, status, delivery_name, delivery_street,
-                    delivery_house_number, delivery_postal_code, delivery_city
-             FROM orders WHERE id = :id AND customer_id = :customer_id",
+                    delivery_house_number, delivery_postal_code, p.city AS delivery_city
+             FROM orders o JOIN postal_codes p ON p.code = o.delivery_postal_code
+             WHERE id = :id AND customer_id = :customer_id",
             ['id' => $orderId, 'customer_id' => $customerId]
         );
         if (!$rows) {
@@ -79,12 +80,14 @@ class OrderDB extends AbstractDB {
             }
 
             // Privzeto stanje novega naročila v tabeli orders je pending.
+            $delivery = $current['delivery'];
+            unset($delivery['delivery_city']); // Kraj ob prikazu preberemo iz šifranta.
             $orderId = parent::modify(
                 "INSERT INTO orders (customer_id, delivery_name, delivery_street, delivery_house_number,
-                                     delivery_postal_code, delivery_city)
+                                     delivery_postal_code)
                  VALUES (:customer_id, :delivery_name, :delivery_street, :delivery_house_number,
-                         :delivery_postal_code, :delivery_city)",
-                $current['delivery']
+                         :delivery_postal_code)",
+                $delivery
             );
             foreach ($current['items'] as $item) {
                 parent::modify(

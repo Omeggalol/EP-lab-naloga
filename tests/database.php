@@ -68,14 +68,15 @@ try {
     check($db->query('SELECT COUNT(*) FROM orders')->fetchColumn() === 0, 'Vnos v košarico ne ustvari naročila.');
 
     $order = $db->prepare("INSERT INTO orders (customer_id, delivery_name, delivery_street,
-                           delivery_house_number, delivery_postal_code, delivery_city)
-                           SELECT u.id, CONCAT(u.first_name, ' ', u.last_name), c.street, c.house_number, p.code, p.city
-                           FROM users u JOIN customers c ON c.user_id = u.id
-                           JOIN postal_codes p ON p.code = c.postal_code WHERE u.id = ?");
+                           delivery_house_number, delivery_postal_code)
+                           SELECT u.id, CONCAT(u.first_name, ' ', u.last_name), c.street, c.house_number, c.postal_code
+                           FROM users u JOIN customers c ON c.user_id = u.id WHERE u.id = ?");
     $order->execute([$customer]);
     $line = $db->prepare('INSERT INTO order_items (order_id, coffee_id, coffee_name, unit_price_eur, quantity)
                           VALUES (?, ?, ?, ?, ?)');
     $line->execute([$db->lastInsertId(), $coffee['id'], $coffee['name'], $coffee['price_eur'], 2]);
+    $invalidPost = $db->prepare('UPDATE orders SET delivery_postal_code = ? WHERE customer_id = ?');
+    expectError(1452, $invalidPost, ['9999', $customer], 'Pošta dostave mora obstajati v šifrantu.');
     $db->exec("UPDATE coffees SET price_eur = 15, active = 0 WHERE slug = 'illy-classico-espresso-250'");
     $db->prepare("UPDATE customers SET house_number = '4' WHERE user_id = ?")->execute([$customer]);
     $saved = $db->query('SELECT status, delivery_name, delivery_house_number, unit_price_eur * quantity AS total

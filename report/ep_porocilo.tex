@@ -1,4 +1,5 @@
 \documentclass[a4paper,12pt]{report}
+\usepackage{graphicx}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[slovene]{babel}
@@ -24,7 +25,23 @@
 % Navedita izvedene razširitve in stanje obveznih storitev.
 
 \chapter{Podatkovni model}
-% Dodajta diagram in pojasnita tabele ter njihove povezave.
+Model vsebuje deset tabel in dvanajst tujih ključev. Tabela \texttt{users} hrani skupne podatke uporabnikov, \texttt{customers} naslov stranke, \texttt{certificates} pa povezuje osebje z digitalnimi potrdili. Vsak izdelek v \texttt{coffees} predstavlja eno pakiranje kave. Slike in ocene so v ločenih tabelah, saj ima lahko izdelek več slik in več ocen.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{../docs/zrno-ER.png}{\includegraphics[width=\linewidth]{../docs/zrno-ER.png}}{\includegraphics[width=\linewidth]{docs/zrno-ER.png}}
+\caption{Podatkovni model trgovine Zrno. Obe povezavi do šifranta pošt sta vidni spodaj levo.}
+\end{figure}
+
+\section{Tretja normalna oblika}
+V šifrantu \texttt{postal\_codes} poštna številka enolično določa ime pošte. Če bi kraj zapisali še v naročilo, bi bil prek poštne številke posredno odvisen od ključa naročila. Zato se tako naslov stranke kot naslov dostave sklicujeta na isti šifrant. Popravek imena pošte se pokaže tudi pri preteklih naročilih.
+
+V tabelah \texttt{cart\_items} in \texttt{ratings} je ključ par stranke in izdelka. Količina oziroma ocena je odvisna od celotnega para. Enako je pri postavkah naročila ključ par naročila in izdelka. Skupni znesek izračunamo kot vsoto zmnožkov količin in cen ob nakupu.
+
+\section{Utemeljitev shranjevanja zgodovinskih podatkov}
+V \texttt{orders} ob oddaji shranimo ime prejemnika, ulico, hišno številko in poštno številko dostave. Ti podatki opisujejo posamezno naročilo. Če se stranka po nakupu preseli iz Ljubljane v Maribor, staro naročilo ohrani poštno številko 1000, njen profil pa ima številko 2000.
+
+V \texttt{order\_items} shranimo ime izdelka in ceno na enoto ob nakupu. Ista kava je lahko v različnih naročilih prodana po različnih cenah. Kopiranje teh vrednosti iz kataloga zagotavlja, da poznejše preimenovanje ali sprememba cene ne spremeni izpisa in zneska preteklega nakupa.
 
 \chapter{Varnost sistema}
 % Opišita vloge, nadzor dostopa, prijavo in uporabo certifikatov.

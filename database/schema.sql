@@ -83,9 +83,9 @@ CREATE TABLE orders (
     delivery_street VARCHAR(180) NOT NULL,
     delivery_house_number VARCHAR(20) NOT NULL,
     delivery_postal_code VARCHAR(10) NOT NULL,
-    delivery_city VARCHAR(100) NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (customer_id) REFERENCES customers (user_id)
+    FOREIGN KEY (customer_id) REFERENCES customers (user_id),
+    CONSTRAINT fk_orders_postal_codes FOREIGN KEY (delivery_postal_code) REFERENCES postal_codes (code)
 ) ENGINE=InnoDB;
 
 CREATE TABLE order_items (

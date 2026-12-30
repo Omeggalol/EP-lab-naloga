@@ -2,7 +2,7 @@
 
 V Workbenchu izberi **File → Open Model**, odpri [zrno.mwb](../database/zrno.mwb) in v razdelku **EER Diagrams** dvoklikni **Zrno**. Za ogled modela ne potrebuješ povezave s strežnikom. Za zdaj ostaneva pri risbi.
 
-![Diagram Zrno z desetimi tabelami in enajstimi povezavami](zrno-ER.png)
+![Diagram Zrno z desetimi tabelami in dvanajstimi povezavami](zrno-ER.png)
 
 ## Najprej poglej tri modre tabele
 
@@ -135,7 +135,9 @@ Pri osebju Apache preveri potrdilo X.509. PHP mora prstni odtis preverjenega pot
 
 ## Kaj pojasniva na zagovoru
 
-**Tretja normalna oblika.** Najin šifrant predpostavlja, da poštna številka določa ime pošte. V `customers` bi bil kraj tako odvisen od poštne številke. V ločeni tabeli ga hraniva enkrat. Pri sestavljenem ključu košarice je količina odvisna od obeh delov ključa, saj lahko različni kupci izberejo različne količine iste kave.
+**Tretja normalna oblika.** Najin šifrant predpostavlja, da poštna številka določa ime pošte. V tabeli `orders` bi veljalo `id → delivery_postal_code → delivery_city`. To tranzitivno odvisnost odstraniva tako, da ime pošte hraniva samo v `postal_codes.city`. Na isti ključ `postal_codes.code` kažeta `customers.postal_code` in `orders.delivery_postal_code`. Pri sestavljenem ključu košarice je količina odvisna od obeh delov ključa, saj lahko različni kupci izberejo različne količine iste kave.
+
+**Primer za zagovor.** Ana naroči kavo na naslov v Ljubljani (1000), nato se preseli v Maribor (2000). Profil ima zdaj številko 2000, prejšnje naročilo pa 1000. Za prikaz uporabiva `JOIN postal_codes p ON p.code = o.delivery_postal_code`. Če popraviva ime pošte v šifrantu, popravek velja tudi za pretekla naročila. Zato obstoječih številk ne smeva prerazporediti drugim krajem.
 
 **Zgodovina nakupa.** Naslov ob oddaji ter ime in cena kupljene kave so zgodovinski podatki. To pojasni namerno kopiranje vrednosti iz profila in kataloga. Če se Ana preseli ali cena naraste na 15 €, staro naročilo še vedno kaže prvotni naslov in 19,80 €. Skupni znesek izračunava iz postavk.
 
@@ -164,6 +166,6 @@ V terminalu v korenu projekta zaženeva `bash database/setup.sh --existing --apa
 
 [DB.php](../web/model/DB.php) ob prvem klicu `DB::getInstance()` odpre povezavo PDO. Naslednji klici med isto PHP zahtevo uporabijo to povezavo. Skripta [check.php](../database/check.php) izpiše imena in cene aktivnih kav. Ta preizkus iz terminala lahko ponoviva z `php database/check.php`. Uvodna spletna stran trenutno še ne bere baze, zato njen uspešen prikaz sam ne potrdi povezave.
 
-Model sem ponovno odprl v Workbenchu in preveril 10 tabel, 11 povezav ter primarne in tuje ključe. V modelu je pod **SQL Scripts** priložena tudi datoteka `Omejitve.sql`. Vsebuje devet pravil `CHECK` in enolični indeks za največ enega administratorja. Ista pravila so že v [schema.sql](../database/schema.sql), zato jih ob neposrednem uvozu te datoteke ne dodajava še enkrat.
+Model ima 10 tabel in 12 povezav. Nova povezava vodi od naročila do pošte dostave. V modelu je pod **SQL Scripts** priložena tudi datoteka `Omejitve.sql`. Vsebuje devet pravil `CHECK` in enolični indeks za največ enega administratorja. Ista pravila so že v [schema.sql](../database/schema.sql), zato jih ob neposrednem uvozu te datoteke ne dodajava še enkrat.
 
 V prejšnjem preizkusu [sheme SQL](../database/schema.sql) in [vzorčnih podatkov](../database/seed.sql) na ločenem začasnem strežniku je uspelo vseh 17 preverjanj. Med drugim so bili zavrnjeni podvojena e-pošta, drugi administrator, neznana poštna številka in količina nič. Preverjen je bil tudi zgodovinski znesek 19,80 €. Trajna lokalna baza še ni bila ustvarjena v okviru tega koraka.

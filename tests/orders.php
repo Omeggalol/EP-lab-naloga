@@ -57,10 +57,13 @@ $db->beginTransaction();
 try {
     $db->prepare("UPDATE coffees SET name = 'Novo ime', price_eur = 45.00, active = 0 WHERE id = ?")
         ->execute([$coffee['id']]);
-    $db->prepare("UPDATE customers SET street = 'Nova ulica' WHERE user_id = ?")->execute([$id]);
+    $db->prepare("UPDATE customers SET street = 'Nova ulica', postal_code = '2000' WHERE user_id = ?")->execute([$id]);
     $order = OrderDB::get($id, $ids['reversed']);
     verifyOrders($order['delivery_street'] === 'Stara ulica' && $order['delivery_city'] === 'Ljubljana'
         && $order['status'] === 'reversed', 'Podrobnosti ohranijo naslov ob nakupu in pokažejo trenutno stanje.');
+    $db->exec("UPDATE postal_codes SET city = 'Novo ime pošte' WHERE code = '1000'");
+    verifyOrders(OrderDB::get($id, $ids['reversed'])['delivery_city'] === 'Novo ime pošte',
+        'Kraj sledi šifrantu za pošto naročila tudi po selitvi stranke.');
     $item = array_column($order['items'], null, 'coffee_name')[$coffee['name']];
     verifyOrders($item['quantity'] === 2 && $item['unit_price_eur'] === '29.90'
         && $item['subtotal_cents'] === 5980, 'Preimenovanje, podražitev ali umik kave ne spremenijo nakupa.');

@@ -40,6 +40,10 @@ Potrebujeta PHP 8.2 ali novejši z razširitvama `pdo_mysql` in `zlib` ter MySQL
 
 Če uporabljata obstoječ račun MySQL, lahko namesto skripte nastavita `ZRNO_DB_USER` in `ZRNO_DB_PASSWORD`. Privzeti naslov za povezavo prek okolja je `127.0.0.1:3306`, privzeta baza `zrno`. Naslov in ime baze lahko spremenita z `ZRNO_DB_HOST`, `ZRNO_DB_PORT` in `ZRNO_DB_NAME`.
 
+### Nadgradnja obstoječe baze naročil
+
+Če ima tabela `orders` še stolpec `delivery_city`, pred prvim nakupom z novo kodo ustavi oddajanje naročil in spreminjanje šifranta. V korenu projekta zaženi `bash database/migrations/order-post.sh`. Za kopijo in spremembo vnesi geslo skrbnika MySQL. Kopija ostane v lokalni mapi `database/dumps/`. Če se kraj razlikuje od šifranta, skripta ohrani stolpec. Pred ponovitvijo preveri razlike. Pri novi namestitvi je povezava že v shemi.
+
 ## Apache za `zrno.local`
 
 1. Na Ubuntuju v `/etc/hosts` dodajta `127.0.0.1 zrno.local`. Apache mora imeti omogočeno obdelavo PHP in dostop do projekta. Njegov `DocumentRoot` bo `web/public`.

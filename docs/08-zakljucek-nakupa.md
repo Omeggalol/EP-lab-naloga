@@ -44,10 +44,11 @@ Med potrditvijo `FOR UPDATE` zaklene izbrane postavke, `FOR SHARE` pa med branje
 V shemi `zrno` zamenjaj številko 42 s številko iz obvestila. Za zgornji primer pričakuj dve vrstici z istim ID-jem naročila, stanjem `pending` in zneskoma 19,80 € ter 29,90 €.
 
 ```sql
-SELECT o.id, o.status, o.delivery_name, o.delivery_city,
+SELECT o.id, o.status, o.delivery_name, p.city AS delivery_city,
        i.coffee_name, i.quantity, i.unit_price_eur,
        i.quantity * i.unit_price_eur AS subtotal_eur
 FROM orders o
+JOIN postal_codes p ON p.code = o.delivery_postal_code
 JOIN order_items i ON i.order_id = o.id
 WHERE o.id = 42
 ORDER BY i.coffee_name;
