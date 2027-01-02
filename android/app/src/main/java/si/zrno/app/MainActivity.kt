@@ -103,7 +103,7 @@ class MainActivity : AppCompatActivity() {
                 screen.render(state)
                 binding.accountLoading.isVisible = state.busy
                 val feedback = state.message ?: state.notice?.let { getString(it) }
-                    ?: getString(R.string.shop_login).takeIf { afterLogin != null }
+                    ?: getString(R.string.shop_login).takeIf { state.name == null && afterLogin != null }
                 binding.feedback.text = feedback
                 binding.feedback.isVisible = feedback != null
                 if (feedback != null) binding.accountPage.scrollTo(0, 0)
