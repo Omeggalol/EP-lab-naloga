@@ -54,10 +54,10 @@ class SellerDB extends AbstractDB {
         );
     }
 
-    public static function saveCoffee($id, array $data, array $images = []) {
+    public static function saveCoffee($id, array $data, array $images = [], array $remove = []) {
         $db = self::getConnection();
         $stored = [];
-        $replaced = [];
+        $obsolete = [];
         $db->beginTransaction();
         try {
             if ($id === null) {
@@ -73,8 +73,8 @@ class SellerDB extends AbstractDB {
                      WHERE id = :id", ['id' => $id] + $data
                 );
             }
-            if ($images) {
-                $replaced = self::saveImages($id, $data['name'], $images);
+            if ($images || $remove) {
+                $obsolete = self::saveImages($id, $data['name'], $images, $remove);
                 foreach ($images as $image) {
                     CoffeeImages::store($image);
                     $stored[] = $image['path'];
@@ -93,17 +93,29 @@ class SellerDB extends AbstractDB {
             }
             throw $error;
         }
-        foreach ($replaced as $path) {
+        foreach ($obsolete as $path) {
             CoffeeImages::discard($path);
         }
         return true;
     }
 
-    private static function saveImages($coffeeId, $name, $images) {
+    private static function saveImages($coffeeId, $name, $images, $remove) {
         $current = self::getCoffeeImages($coffeeId);
         $paths = array_column($current, 'path', 'id');
-        $position = $current ? end($current)['position'] : 0;
-        $replaced = [];
+        $positions = array_column($current, 'position', 'id');
+        $obsolete = [];
+        foreach ($remove as $imageId) {
+            if ((!is_string($imageId) && !is_int($imageId)) || !isset($paths[$imageId])) {
+                throw new InvalidArgumentException('Izbrana slika ne pripada tej kavi.');
+            }
+            parent::modify(
+                'DELETE FROM images WHERE id = :id AND coffee_id = :coffee',
+                ['id' => $imageId, 'coffee' => $coffeeId]
+            );
+            $obsolete[] = $paths[$imageId];
+            unset($paths[$imageId], $positions[$imageId]);
+        }
+        $position = $positions ? max($positions) : 0;
         foreach ($images as $image) {
             $params = ['coffee' => $coffeeId, 'path' => $image['path'], 'alt' => 'Embalaža kave ' . $name];
             if ($image['id'] === null) {
@@ -115,16 +127,16 @@ class SellerDB extends AbstractDB {
             } else {
                 // Prodajalec lahko zamenja samo sliko izbrane kave. Položaj ostane isti.
                 if (!isset($paths[$image['id']])) {
-                    throw new InvalidArgumentException('Izbrana slika ne pripada tej kavi.');
+                    throw new InvalidArgumentException('Izbrana slika ne pripada tej kavi ali je označena za odstranitev.');
                 }
                 parent::modify(
                     'UPDATE images SET path = :path, alt_text = :alt WHERE id = :id AND coffee_id = :coffee',
                     $params + ['id' => $image['id']]
                 );
-                $replaced[] = $paths[$image['id']];
+                $obsolete[] = $paths[$image['id']];
             }
         }
-        return $replaced;
+        return $obsolete;
     }
 
     public static function getOrders($status) {

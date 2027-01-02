@@ -1,37 +1,86 @@
 \documentclass[a4paper,12pt]{report}
-\usepackage{graphicx}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[slovene]{babel}
 \usepackage[a4paper,margin=25mm]{geometry}
+\usepackage{graphicx}
+\graphicspath{{../docs/}{docs/}}
 
+\newcommand{\naslov}{Zrno}
 \newcommand{\prviavtor}{Ime in priimek prvega člana}
 \newcommand{\prviindeks}{Vpisna številka}
 \newcommand{\drugiavtor}{Ime in priimek drugega člana}
 \newcommand{\drugiindeks}{Vpisna številka}
 
-\title{Zrno \\ Poročilo seminarske naloge pri predmetu Elektronsko poslovanje}
-\author{\prviavtor{} (\prviindeks) \and \drugiavtor{} (\drugiindeks)}
-\date{}
-
 \begin{document}
-\maketitle
+\begin{titlepage}
+    \centering
+    UNIVERZA V LJUBLJANI\\[6pt]
+    FAKULTETA ZA RAČUNALNIŠTVO IN INFORMATIKO
+
+    \vfill
+    {\LARGE\bfseries \naslov\par}
+    \vspace{8mm}
+    {\large Poročilo seminarske naloge pri predmetu Elektronsko poslovanje\par}
+
+    \vfill
+    \begin{minipage}[t]{0.56\textwidth}
+        \textbf{Študenta}\\
+        \prviavtor{} (\prviindeks)\\
+        \drugiavtor{} (\drugiindeks)
+    \end{minipage}
+    \begin{minipage}[t]{0.28\textwidth}
+        \textbf{Mentor}\\
+        David Jelenc
+    \end{minipage}
+
+    \vspace{15mm}
+    Ljubljana, \today
+\end{titlepage}
+
 \tableofcontents
 
 \chapter{Uvod}
-% Predstavita trgovino, ponudbo kav in arhitekturo rešitve.
+Zrno je spletna trgovina s kavo v zrnju. Kupci lahko brskajo po ponudbi na spletu in v aplikaciji za Android. Spletni del sva napisala v PHP po vzorcu MVC, aplikacijo pa v Kotlinu. Android dostopa do iste baze MySQL prek API-ja v PHP.
 
 \chapter{Navedba realiziranih storitev}
-% Navedita izvedene razširitve in stanje obveznih storitev.
+\section*{Spletna trgovina}
+\begin{itemize}
+    \item \textbf{Obiskovalec} lahko brska po katalogu, išče kave in se registrira.
+    \item \textbf{Stranka} se lahko prijavi in odjavi, uredi profil in geslo, spreminja košarico, pregleda predračun, odda naročilo ter spremlja pretekla naročila.
+    \item \textbf{Prodajalec} lahko uredi svoj profil, dodaja in ureja stranke in kave ter jih aktivira ali deaktivira. Oddano naročilo lahko potrdi ali prekliče, potrjeno pa stornira.
+    \item \textbf{Administrator} lahko uredi svoj profil, dodaja in ureja prodajalce, jim dodeli potrdila ter aktivira ali deaktivira njihove račune.
+\end{itemize}
+
+\section*{Razširitve}
+\begin{itemize}
+    \item \textbf{CAPTCHA (V1).} Ob registraciji stranka prepiše pet številk s slike.
+    \item \textbf{Slike artiklov (V2).} Prodajalec lahko doda več slik ter zamenja ali izbriše posamezno sliko. Katalog prikaže prvo sliko, podrobnosti pa vse.
+    \item \textbf{Ocene (V4).} Stranka lahko vsaki kavi dodeli oceno od 1 do 5 in jo pozneje spremeni. Vsi vidijo povprečje in število ocen.
+    \item \textbf{Binarno iskanje in AJAX.} Poizvedba \texttt{lavazza -forte} najde kave z izrazom \texttt{lavazza} in izloči tiste z izrazom \texttt{forte}. Rezultati se osvežijo brez ponovnega nalaganja strani.
+    \item \textbf{Android.} Aplikacija omogoča ogled kataloga in podrobnosti kave, prijavo in odjavo (A1), urejanje profila in gesla (A2), nakup s predračunom (A4), uporabo skupne košarice (A5) ter pregled naročil (A6). Spremembe v košarici se pokažejo ob osvežitvi. Registracija je na voljo v spletni trgovini.
+\end{itemize}
 
 \chapter{Podatkovni model}
-Model vsebuje deset tabel in dvanajst tujih ključev. Tabela \texttt{users} hrani skupne podatke uporabnikov, \texttt{customers} naslov stranke, \texttt{certificates} pa povezuje osebje z digitalnimi potrdili. Vsak izdelek v \texttt{coffees} predstavlja eno pakiranje kave. Slike in ocene so v ločenih tabelah, saj ima lahko izdelek več slik in več ocen.
+Model vsebuje deset tabel in dvanajst tujih ključev.
+\begin{center}
+    \includegraphics[width=0.90\textwidth]{zrno-ER.png}
+\end{center}
 
-\begin{figure}[htbp]
-\centering
-\IfFileExists{../docs/zrno-ER.png}{\includegraphics[width=\linewidth]{../docs/zrno-ER.png}}{\includegraphics[width=\linewidth]{docs/zrno-ER.png}}
-\caption{Podatkovni model trgovine Zrno. Obe povezavi do šifranta pošt sta vidni spodaj levo.}
-\end{figure}
+\begin{description}
+    \small
+    \setlength{\itemsep}{2pt}
+    \item[\texttt{users}] Računi, zgoščena gesla, vloge in aktivnost računov.
+    \item[\texttt{customers}] Naslovi strank, povezani z njihovimi računi.
+    \item[\texttt{postal\_codes}] Šifrant poštnih številk in krajev.
+    \item[\texttt{certificates}] Prstni odtisi SHA-256 potrdil osebja in časi preklica.
+    \item[\texttt{coffees}] Kave s ceno, maso in opisom. \texttt{slug} je oznaka za URL, \texttt{active} pa določa vidnost v katalogu.
+    \item[\texttt{images}] Poti, opisi in vrstni red slik posamezne kave.
+    \item[\texttt{ratings}] Ena ocena za vsak par stranke in kave.
+    \item[\texttt{cart\_items}] Količina za vsak par stranke in kave v košarici.
+    \item[\texttt{orders}] Naročilo s kupcem, stanjem in naslovom ob oddaji.
+    \item[\texttt{order\_items}] Kava, količina, ime in cena v trenutku nakupa.
+\end{description}
 
 \section{Tretja normalna oblika}
 V šifrantu \texttt{postal\_codes} poštna številka enolično določa ime pošte. Če bi kraj zapisali še v naročilo, bi bil prek poštne številke posredno odvisen od ključa naročila. Zato se tako naslov stranke kot naslov dostave sklicujeta na isti šifrant. Popravek imena pošte se pokaže tudi pri preteklih naročilih.
@@ -44,12 +93,38 @@ V \texttt{orders} ob oddaji shranimo ime prejemnika, ulico, hišno številko in 
 V \texttt{order\_items} shranimo ime izdelka in ceno na enoto ob nakupu. Ista kava je lahko v različnih naročilih prodana po različnih cenah. Kopiranje teh vrednosti iz kataloga zagotavlja, da poznejše preimenovanje ali sprememba cene ne spremeni izpisa in zneska preteklega nakupa.
 
 \chapter{Varnost sistema}
-% Opišita vloge, nadzor dostopa, prijavo in uporabo certifikatov.
+\begin{itemize}
+    \item \textbf{HTTPS} ščiti prijavo, registracijo in delo z računom pred prisluškovanjem. Javni katalog je dostopen tudi prek HTTP.
+    \item \textbf{Dostop po vlogah.} Strežnik preveri sejo, aktivnost računa in vlogo. Košarico in naročila poišče po ID-ju prijavljene stranke, s čimer prepreči dostop do podatkov drugih strank.
+    \item \textbf{Prijava osebja.} Apache preveri osebno potrdilo X.509. PHP po prstnem odtisu poišče aktiven račun osebja in preveri, ali je potrdilo preklicano. Tako se lahko prijavi samo osebje z veljavnim dodeljenim potrdilom.
+    \item \textbf{Gesla in seje.} Gesla hraniva v zgoščeni obliki s funkcijo \texttt{password\_hash()}. Po prijavi zamenjava ID-ja seje prepreči uporabo vnaprej nastavljenega ID-ja.
+    \item \textbf{SQL in XSS.} Pripravljene poizvedbe PDO preprečujejo vrivanje kode SQL. Kodiranje podatkov ob izpisu v HTML prepreči izvajanje vstavljene skripte.
+    \item \textbf{CSRF.} Strežnik pri spremembah preveri žeton iz seje, da druga spletna stran ne more oddati zahteve v imenu prijavljenega uporabnika.
+    \item \textbf{Vnosi in datoteke.} Strežnik preverja vrednosti, kot so količine in ocene. Pri slikah preveri velikost in vrsto datoteke. Slikovna CAPTCHA oteži samodejne registracije.
+\end{itemize}
 
 \chapter{Izjava o avtorstvu seminarske naloge}
-% Pred oddajo dodajta podpisani izjavi z dejanskimi prispevki obeh članov.
+Vsak s svojim podpisom potrjuje, da je soavtor seminarske naloge \textit{\naslov} in da je sodeloval pri sklopih pod svojim imenom.
+
+\bigskip
+\noindent\textbf{\prviavtor} (\prviindeks)
+\begin{itemize}
+    \item Podatkovni model in spletni katalog.
+    \item Računi strank, košarica, predračun in zgodovina naročil.
+    \item API za račun in nakup, CAPTCHA, ocenjevanje ter nalaganje slik.
+\end{itemize}
+\noindent Podpis \rule{6cm}{0.4pt}
+
+\bigskip
+\noindent\textbf{\drugiavtor} (\drugiindeks)
+\begin{itemize}
+    \item Apache, HTTPS in prijava osebja z osebnimi potrdili.
+    \item Vmesnika za administratorja in prodajalca.
+    \item API za katalog in aplikacija za Android.
+\end{itemize}
+\noindent Podpis \rule{6cm}{0.4pt}
 
 \chapter{Zaključek}
-% Povzemita rezultat in opažanja pri preizkusu.
+V Zrnu lahko stranka odda naročilo v brskalniku ali na telefonu, prodajalec pa ga obdela v spletnem vmesniku. S samodejnimi testi sva med drugim preverila spremembe v košarici, oddajo naročila in zavrnitev dostopa do tujih naročil.
 
 \end{document}

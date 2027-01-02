@@ -34,12 +34,25 @@
     <legend>Slike kave</legend>
     <?php foreach ($images as $image): ?>
         <div class="wide coffee-image">
-            <?php if (photo($image['path'])): ?>
-                <img src="<?= escape(BASE_URL . $image['path']) ?>" alt="<?= escape($image['alt_text']) ?>">
-            <?php endif; ?>
+            <div class="coffee-preview">
+                <?php if (photo($image['path'])): ?>
+                    <img src="<?= escape(BASE_URL . $image['path']) ?>" alt="<?= escape($image['alt_text']) ?>">
+                <?php else: ?>
+                    Ni slike
+                <?php endif; ?>
+            </div>
             <label>Zamenjaj sliko <?= (int) $image['position'] ?>
                 <input type="file" name="replace[<?= (int) $image['id'] ?>]" accept="image/jpeg,image/png,image/webp">
             </label>
+            <span class="removal-status" hidden>Slika bo izbrisana ob shranjevanju.</span>
+            <input type="hidden" name="remove_images[]" value="<?= (int) $image['id'] ?>" disabled>
+            <button type="button" class="coffee-image-remove">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>
+                </svg>
+                <span>Izbriši sliko</span>
+            </button>
         </div>
     <?php endforeach; ?>
     <label class="wide">Dodaj slike
@@ -51,3 +64,6 @@
         <p class="wide">Če si izbral slike, jih pred shranjevanjem izberi znova.</p>
     <?php endif; ?>
 </fieldset>
+<?php if ($images): ?>
+    <script defer src="<?= escape(BASE_URL) ?>assets/js/coffee-images.js"></script>
+<?php endif; ?>

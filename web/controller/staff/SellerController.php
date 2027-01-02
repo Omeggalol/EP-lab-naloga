@@ -187,7 +187,11 @@ class SellerController {
         if (!$errors) {
             try {
                 $images = CoffeeImages::prepare($_FILES);
-                if (!SellerDB::saveCoffee($id, $data, $images)) {
+                $remove = filter_input(INPUT_POST, 'remove_images', FILTER_DEFAULT, FILTER_REQUIRE_ARRAY);
+                if ($remove === false || ($id === null && $remove)) {
+                    throw new InvalidArgumentException('Neveljaven izbor slik za odstranitev.');
+                }
+                if (!SellerDB::saveCoffee($id, $data, $images, $remove ?? [])) {
                     $errors['name'] = 'Oznaka za to ime in težo že obstaja. Preveri tudi neaktivne kave.';
                 }
             } catch (InvalidArgumentException $error) {
