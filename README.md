@@ -78,17 +78,24 @@ Potrebujeta PHP 8.2 ali novejši z razširitvama `pdo_mysql` in `zlib` ter MySQL
 
 ### Testni potrdili za osebje
 
-Za [prijavo administratorja](docs/15-potrdila.md) po nastavitvi Apacheja v sveži lokalni bazi enkrat zaženita `php database/create-admin.php`. Skripta poveže račun `admin@example.test` z javnim potrdilom `infra/apache/certs/zrno-admin.crt`. Potrdilo `zrno-uporabnik1.crt` uporabita za preizkus zavrnjenega dostopa. Zasebna ključa v datotekah PFX hranita zunaj Gita.
+V sveži bazi enkrat zaženi `php database/create-admin.php`. Skripta poveže račun `admin@example.test` s potrdilom `infra/apache/certs/zrno-admin.crt` in izpiše začetno geslo. Shrani ga zasebno. [Prijava osebja](docs/15-potrdila.md) zahteva e-pošto, geslo računa in osebno potrdilo istega uporabnika.
 
-Za uvoz testnega potrdila v Firefox odprite **Settings → Privacy & Security → View Certificates → Your Certificates → Import**. Izberite `zrno-admin.pfx` ali `zrno-uporabnik1.pfx`. **Geslo za uvoz obeh testnih datotek je `admin`.** Firefox pri uvozu zahteva samo geslo. Datoteki `.pfx` si posredujta po zasebnem kanalu. Uporabnika in njegovo vlogo v aplikaciji določa povezava v bazi.
+**Prehod s stare prijave samo s potrdilom.** Če račun že obstaja in nimaš njegovega gesla, v korenu projekta izvedi samo ukaz za ta račun. Vsak zagon **zamenja geslo** in izpiše vlogo, e-pošto in novo geslo. Uporabi ustrezno javno potrdilo, povezano z aktivnim uporabnikom v tvoji lokalni bazi. Ponoven uvoz baze ni potreben.
+
+```sh
+php database/set-staff-password.php infra/apache/certs/zrno-admin.crt
+php database/set-staff-password.php infra/apache/certs/zrno-uporabnik1.crt
+```
+
+Za uvoz testnega potrdila v Firefox odprite **Settings → Privacy & Security → View Certificates → Your Certificates → Import**. Izberite `zrno-admin.pfx` ali `zrno-uporabnik1.pfx`. **Geslo za uvoz obeh testnih datotek je `admin`.** Za prijavo uporabi geslo računa. Oba uporabnika ga lahko spremenita v **Profil → Spremeni geslo**.
 
 ### Administracija
 
-Po [prijavi s potrdilom](https://zrno.local/index.php/login) lahko v administraciji urediš svoj profil ter dodaš, urediš, deaktiviraš ali ponovno aktiviraš prodajalca. Pri dodajanju izberi javno potrdilo `infra/apache/certs/zrno-uporabnik1.crt`. Nato lahko s pripadajočim PFX preveriš [prijavo prodajalca](https://zrno.local/index.php/login). [Navodila za preizkus in razlaga MVC](docs/16-administracija.md).
+Po [prijavi](https://zrno.local/index.php/login) lahko v administraciji urediš svoj profil ter dodaš, urediš, deaktiviraš ali ponovno aktiviraš prodajalca. Pri dodajanju vnesi in ponovi začetno geslo ter izberi javno potrdilo `infra/apache/certs/zrno-uporabnik1.crt`. Nato lahko s pripadajočim PFX preveriš [prijavo prodajalca](https://zrno.local/index.php/login). [Navodila za preizkus in razlaga MVC](docs/16-administracija.md).
 
 ### Prodajalec
 
-Pod običajno [prijavo](https://zrno.local/index.php/login) izberi **Prijava s potrdilom**. Prodajalec lahko ureja svoj profil, stranke in kave, [dodaja in zamenja slike kave](docs/19-slike.md), aktivira ali deaktivira račune strank in kave ter obdela naročila. [Preizkus od dodajanja stranke do storna naročila](docs/17-prodajalec.md).
+Na [prijavi](https://zrno.local/index.php/login) vnesi e-pošto in geslo prodajalca, nato izberi njegovo osebno potrdilo. Prodajalec lahko ureja svoj profil, stranke in kave, [dodaja in zamenja slike kave](docs/19-slike.md), aktivira ali deaktivira račune strank in kave ter obdela naročila. [Preizkus od dodajanja stranke do storna naročila](docs/17-prodajalec.md).
 
 Za nalaganje slik PHP uporablja `fileinfo`. Pri novi namestitvi `database/setup.sh --apache` pripravi mapo za slike. Če že imaš delujočo lokalno bazo in Apache na Ubuntuju, po prevzemu sprememb v korenu projekta enkrat zaženi naslednja ukaza.
 

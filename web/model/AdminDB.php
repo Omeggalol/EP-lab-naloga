@@ -36,17 +36,29 @@ class AdminDB extends AbstractDB {
         );
     }
 
+    public static function changePassword($id, $role, $oldHash, $newHash) {
+        $stmt = self::getConnection()->prepare(
+            "UPDATE users SET password_hash = :newHash
+             WHERE id = :id AND role = :role AND role IN ('admin', 'seller')
+               AND active = 1 AND BINARY password_hash = :oldHash"
+        );
+        $stmt->execute(compact('id', 'role', 'oldHash', 'newHash'));
+        return $stmt->rowCount() === 1;
+    }
+
     // Račun in potrdilo vedno shranimo skupaj. Prazen odtis pri urejanju ohrani potrdilo.
-    public static function saveSeller($id, array $data, $fingerprint) {
+    public static function saveSeller($id, array $data, $fingerprint, $password) {
         $db = self::getConnection();
         $db->beginTransaction();
         try {
             if ($id === null) {
-                // Prijava osebja uporablja potrdilo. Shema zahteva tudi zgoščeno geslo.
+                if (!is_string($password) || $password === '') {
+                    throw new InvalidArgumentException('Manjka začetno geslo prodajalca.');
+                }
                 $id = parent::modify(
                     "INSERT INTO users (first_name, last_name, email, role, password_hash)
                      VALUES (:first_name, :last_name, :email, 'seller', :hash)",
-                    $data + ['hash' => password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT)]
+                    $data + ['hash' => password_hash($password, PASSWORD_DEFAULT)]
                 );
             } else {
                 // Pred zamenjavo potrdila zaklenemo samo račun prodajalca.

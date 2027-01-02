@@ -1,14 +1,15 @@
 <?php
-if (!defined('PASSWORD_URL') || !isset($customer)) {
+if (!defined('PASSWORD_URL') || (!isset($customer) && !isset($profileUrl))) {
     http_response_code(404);
     exit;
 }
 
+$profileUrl ??= PROFILE_URL;
 $title = 'Spremeni geslo';
 $back = BASE_URL;
 require __DIR__ . '/header.php';
 ?>
-<form class="account password" action="<?= escape(PASSWORD_URL) ?>" method="post">
+<form class="account password" action="<?= escape($profileUrl . '/password') ?>" method="post">
     <input type="hidden" name="csrf_token" value="<?= escape($token) ?>">
     <h1>Spremeni geslo</h1>
     <?php if ($errors): ?>
@@ -29,7 +30,7 @@ require __DIR__ . '/header.php';
     </label>
     <div class="profile-actions">
         <button type="submit">Shrani novo geslo</button>
-        <a href="<?= escape(PROFILE_URL) ?>">Prekliči</a>
+        <a href="<?= escape($profileUrl) ?>">Prekliči</a>
     </div>
 </form>
 <?php require __DIR__ . '/footer.php'; ?>

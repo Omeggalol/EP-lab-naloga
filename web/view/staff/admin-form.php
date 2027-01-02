@@ -24,6 +24,11 @@ require __DIR__ . '/../shop/header.php';
 
     <?php require __DIR__ . '/../personal-fields.php'; ?>
 
+    <?php if ($profile): ?>
+        <a href="<?= escape(ADMIN_URL) ?>/profile/password">Spremeni geslo</a>
+    <?php elseif (!$seller): ?>
+        <?php require __DIR__ . '/../password-fields.php'; ?>
+    <?php endif; ?>
     <?php if (!$profile): ?>
         <fieldset>
             <legend>Osebno potrdilo</legend>

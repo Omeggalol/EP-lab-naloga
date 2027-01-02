@@ -461,16 +461,62 @@ def navigation(content):
     return content.split('<header>')[1].split('</header>')[0]
 
 
-def staff_login(client, session=None, status=303):
-    path = '/index.php/staff'
-    form, response = req('/index.php/login', session)
-    if session is None:
-        session = cookie(response)
-    body = dict(csrf_token=token(form, path))
-    _, redirect = req(path, session, 'POST', body, 307)
-    assert redirect.getheader('Location') == f'https://localhost:{sys.argv[4]}{path}'
-    response = req(path, session, 'POST', body, status, context=client, certificate=True)[1]
-    return response, session
+staff_passwords = {'prodajalec@example.test': 'Prodaja-2027'}
+
+
+def start_staff(email, session=None, password=None, status=200):
+    path = '/index.php/login'
+    form, response = req(path, session)
+    session = session or cookie(response)
+    password = password or staff_passwords[email]
+    body = dict(email=email, password=password, csrf_token=token(form, path))
+    confirmation, response = req(path, session, 'POST', body, status)
+    assert password not in confirmation
+    if status != 200:
+        assert 'confirm-staff' not in confirmation
+        return
+    action = f'https://localhost:{sys.argv[4]}/index.php/staff'
+    assert 'name="password"' not in confirmation and 'requestSubmit()' in confirmation
+    assert cookie(response) != session
+    return cookie(response), dict(csrf_token=token(confirmation, action))
+
+
+def finish_staff(client, session, body):
+    return req('/index.php/staff', session, 'POST', body, 303, context=client, certificate=True)[1]
+
+
+def staff_login(client, session=None):
+    session, body = start_staff(getattr(client, 'email', 'admin@example.test'), session)
+    return finish_staff(client, session, body), session
+
+
+def staff_password(client, role):
+    email = client.email
+    old = staff_passwords[email]
+    path = '/index.php/' + role
+    url = path + '/profile/password'
+    session = staff_session(client)
+    other = staff_session(client)
+    pending = start_staff(email)
+    assert url in page(path + '/profile', session)
+    form = page(url, session)
+    new = 'Nova-kava-2027'
+    fields = dict(current_password=old, password=new, password_confirmation=new,
+                  csrf_token=token(form, url), id=9999)
+    page(url, session, 'POST', dict(fields, csrf_token=''), 403)
+    for invalid in [dict(current_password='napačno'), dict(password_confirmation='različno'),
+                    dict(password=old, password_confirmation=old), dict(password='a', password_confirmation='a')]:
+        result = page(url, session, 'POST', dict(fields, **invalid), 422)
+        assert old not in result and new not in result
+    _, response = req(url, session, 'POST', fields, 303)
+    assert response.getheader('Location') == path and session != cookie(response)
+    assert 'Geslo je spremenjeno' in page(path, cookie(response))
+    page(path, session, status=403)
+    page(path, other, status=303)
+    assert finish_staff(client, *pending).getheader('Location').endswith('/login')
+    start_staff(email, password=old, status=422)
+    staff_passwords[email] = new
+    page(path, staff_session(client))
 
 
 def staff_session(client):
@@ -509,8 +555,6 @@ def staff_navigation(client, role):
     req(path + '/profile', signed_out, 'POST', {}, 403, context=client)
     login = page('/index.php/login', signed_out, context=client)
     assert navigation(home) == navigation(login)
-    staff = '/index.php/staff'
-    body = dict(csrf_token=token(login, staff))
     response, _ = staff_login(client, signed_out)
     assert response.getheader('Location') == f'https://localhost:{sys.argv[2]}{path}'
     assert 'Moj profil' in page(path + '/profile', cookie(response), context=client)
@@ -726,6 +770,7 @@ def administration(client, response):
     def identity(name):
         context = ssl.create_default_context(cafile=str(tmp / 'test.crt'))
         context.load_cert_chain(tmp / (name + '.crt'), tmp / (name + '.key'))
+        context.email = 'prodajalec@example.test'
         return context
 
     first = identity('seller')
@@ -736,6 +781,9 @@ def administration(client, response):
     req(profile, session, 'POST', data, 403, https=False)
     req(profile, 'ZRNOSESSID=invalid', 'POST', data, 403, context=first)
     send(profile, dict(data, csrf_token=''), 403)
+    send(add, data, 422, crt)
+    data.update(password=staff_passwords[first.email], password_confirmation=staff_passwords[first.email])
+    send(add, dict(data, password_confirmation='drugo'), 422, crt)
     send(add, data, 422)
     send(add, data, 422, 'invalid')
     send(add, data, 422, crt + crt)
@@ -745,6 +793,13 @@ def administration(client, response):
     send(add, dict(data, email='admin@example.test'), 422, crt)
     send(add, dict(data, first_name='<b>'), 422, crt)
     send(add, dict(data, role='admin'), cert=crt)
+    # Veljavnega tujega potrdila ne smemo zamenjati za drugi faktor.
+    for account, wrong in [(client, first), (first, client)]:
+        partial, proof = start_staff(account.email)
+        assert finish_staff(wrong, partial, proof).getheader('Location').endswith('/login')
+        assert finish_staff(account, partial, proof).getheader('Location').endswith('/login')
+        page(seller, partial, status=403)
+        page(base, partial, status=403)
     redirect, _ = staff_login(first)
     assert redirect.getheader('Location') == f'https://localhost:{sys.argv[2]}{seller}'
     assert 'name="password"' in page('/index.php/login', context=first)
@@ -763,8 +818,7 @@ def administration(client, response):
     send(status, dict(active='0', csrf_token=csrf))
     assert '>Prijava</a>' in page('/', seller_cookie)
     req(seller, status=403, context=first)
-    denied, _ = staff_login(first)
-    assert denied.getheader('Location').endswith('/index.php/login')
+    start_staff(first.email, status=422)
     send(status, dict(active='1', csrf_token=csrf))
     send(edit, dict(data, first_name='Maja'))
     assert 'Maja Kovač' in page(seller, staff_session(first), context=first)
@@ -790,6 +844,7 @@ def administration(client, response):
     for other in ids:
         send(base + '/sellers/status?id=' + other.decode(), dict(active='0', csrf_token=csrf), 404)
         send(base + '/sellers/edit?id=' + other.decode(), data, 404)
+    staff_password(second, 'seller')
     staff_navigation(second, 'seller')
     sales(second, client)
     print('Profil, urejanje, menjava potrdila, deaktivacija in ločitev vlog so preverjeni.')
@@ -810,8 +865,29 @@ def certificates():
     client.load_cert_chain(tmp / 'client.crt', tmp / 'client.key')
     req(path, context=client, status=403)  # Veljavno, a še nepovezano potrdilo.
     socket = tmp / 'mysql.sock'
-    subprocess.run(['php', '-d', f'pdo_mysql.default_socket={socket}',
-                    'database/create-admin.php', tmp / 'client.crt'], check=True)
+    client.email = 'admin@example.test'
+    php = ['php', '-d', f'pdo_mysql.default_socket={socket}']
+    created = subprocess.check_output(php + ['database/create-admin.php', tmp / 'client.crt'], text=True)
+    staff_passwords[client.email] = created.split()[-1]
+    page(path, staff_session(client))
+    updated = subprocess.check_output(php + ['database/set-staff-password.php', tmp / 'client.crt'], text=True)
+    start_staff(client.email, status=422)
+    staff_passwords[client.email] = updated.split()[-1]
+    start_staff(client.email, password='Napačno-geslo', status=422)
+    page('/api/login', None, 'POST', dict(email=client.email, password=staff_passwords[client.email]), 401)
+    assert finish_staff(client, None, {}).getheader('Location').endswith('/login')
+    partial, proof = start_staff(client.email)
+    page(path, partial, status=403)
+    page('/index.php/admin/profile/password', partial, status=403)
+    assert finish_staff(client, partial, dict(csrf_token='wrong')).getheader('Location').endswith('/login')
+    # Čas poteka izziva spremenimo samo v začasni testni seji.
+    session_file = tmp / 'sessions' / ('sess_' + partial.split('=')[1])
+    raw = session_file.read_bytes()
+    expired = re.sub(rb'"expires";i:[0-9]+;', b'"expires";i:1;', raw)
+    assert expired != raw
+    session_file.write_bytes(expired)
+    assert finish_staff(client, partial, proof).getheader('Location').endswith('/login')
+    staff_password(client, 'admin')
     # Tudi odjemalec z naloženim potrdilom na običajnih vratih ostane anonimen.
     assert '>Prijava</a>' in page('/', context=client)
     assert 'name="password"' in page('/index.php/login', context=client)

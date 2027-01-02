@@ -17,19 +17,19 @@ if ($fingerprint === false) {
 try {
     $db = DB::getInstance();
     $db->beginTransaction();
-    // Shema zahteva geslo. Za prijavo s potrdilom ga ne potrebujemo.
+    $password = bin2hex(random_bytes(10));
     $stmt = $db->prepare(
         "INSERT INTO users (email, password_hash, first_name, last_name, role)
          VALUES ('admin@example.test', :hash, 'Zrno', 'Administrator', 'admin')"
     );
-    $stmt->execute(['hash' => password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT)]);
+    $stmt->execute(['hash' => password_hash($password, PASSWORD_DEFAULT)]);
     $id = $db->lastInsertId();
     $stmt = $db->prepare(
         'INSERT INTO certificates (user_id, fingerprint_sha256) VALUES (:id, :fingerprint)'
     );
     $stmt->execute(['id' => $id, 'fingerprint' => $fingerprint]);
     $db->commit();
-    echo "Ustvarjen je testni administrator admin@example.test.\n";
+    echo "Ustvarjen je testni administrator admin@example.test.\nZačetno geslo: $password\n";
 } catch (RuntimeException $error) {
     if (isset($db) && $db->inTransaction()) {
         $db->rollBack();

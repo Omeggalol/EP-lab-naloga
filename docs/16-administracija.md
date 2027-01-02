@@ -1,13 +1,13 @@
 # Administracija trgovine
 
-Administrator ureja svoje ime, priimek in e-poštni naslov. Prodajalce lahko dodaja, ureja, deaktivira in ponovno aktivira. Za prijavo obeh vlog velja [preverjanje osebnega potrdila](15-potrdila.md).
+Administrator ureja svoje ime, priimek, e-poštni naslov in geslo. Prodajalce lahko dodaja, ureja, deaktivira in ponovno aktivira. Za prijavo obeh vlog velja [preverjanje gesla in osebnega potrdila](15-potrdila.md).
 
 ## Preizkus na zrno.local
 
-1. Odpri [prijavo](https://zrno.local/index.php/login), klikni **Prijava s potrdilom** in izberi **Zrno Administrator**. Na vrhu vidiš svoje podatke, pod njimi seznam prodajalcev.
-2. Klikni **Profil**, spremeni ime in shrani. Preveri izpis na vrhu strani. Prijava je vezana na potrdilo, zato tudi po spremembi e-pošte ostane enaka.
-3. Klikni **Dodaj prodajalca**. Za lokalni preizkus vpiši npr. Maja Novak in `maja@example.test`. Izberi javno potrdilo [zrno-uporabnik1.crt](../infra/apache/certs/zrno-uporabnik1.crt). Uporabi ga le za en testni račun. Zasebna datoteka PFX ostane pri prodajalcu.
-4. V ločenem profilu odpri [prijavo](https://zrno.local/index.php/login) in se prijavi s potrdilom **Uporabnik1**. Če Firefox ponovno uporabi administratorsko potrdilo, bo odprl administracijo. Za ogled prodajalčevega vmesnika izberi potrdilo Uporabnik1.
+1. Odpri [prijavo](https://zrno.local/index.php/login), vnesi e-pošto in geslo administratorja in izberi **Zrno Administrator**. Na vrhu vidiš svoje podatke, pod njimi seznam prodajalcev.
+2. Klikni **Profil**, spremeni ime in shrani. Preveri izpis na vrhu strani. Po spremembi e-pošte za naslednjo prijavo uporabi novi naslov. V **Profil → Spremeni geslo** lahko spremeniš svoje geslo.
+3. Klikni **Dodaj prodajalca**. Za lokalni preizkus vpiši npr. Maja Novak in `maja@example.test`. Vnesi in potrdi začetno geslo. Izberi javno potrdilo [zrno-uporabnik1.crt](../infra/apache/certs/zrno-uporabnik1.crt). Uporabi ga le za en testni račun. Zasebna datoteka PFX ostane pri prodajalcu.
+4. V ločenem profilu odpri [prijavo](https://zrno.local/index.php/login), vnesi e-pošto in geslo prodajalca in izberi potrdilo **Uporabnik1**. Če Firefox pošlje administratorsko potrdilo, bo aplikacija prijavo zavrnila.
 5. V administraciji klikni **Deaktiviraj**. V prodajalčevem oknu osveži stran in preveri, da dostop ni več dovoljen. Klikni **Aktiviraj** in preveri ponovno prijavo prodajalca.
 6. Z **Uredi** popravi priimek prodajalca in pusti potrdilo prazno. Po osvežitvi prodajalčeve strani vidiš novi priimek. Zamenjavo potrdila preizkusi le z novim potrdilom, ker s tem v trgovini trajno prekličeš prejšnje.
 
@@ -18,6 +18,7 @@ Tako kot pri knjigah iz vaj imamo seznam in obrazec. Za dodajanje je obrazec pra
 | Pot za `index.php/` | Kaj naredi GET | Kaj naredi POST |
 | --- | --- | --- |
 | `admin` | Prikaže profil in seznam prodajalcev | Ni dovoljen |
+| `admin/profile/password` | Prikaže obrazec za geslo | Preveri trenutno geslo in shrani novo |
 | `admin/profile` | Prikaže lastne podatke | Posodobi račun iz preverjenega potrdila |
 | `admin/sellers/add` | Pokaže prazen obrazec | Ustvari prodajalca in poveže potrdilo |
 | `admin/sellers/edit?id=7` | Prebere prodajalca 7 | Posodobi njegove podatke in po želji zamenja potrdilo |
@@ -31,7 +32,7 @@ Tako kot pri knjigah iz vaj imamo seznam in obrazec. Za dodajanje je obrazec pra
 
 ## Za zagovor
 
-**Kaj shranimo ob dodajanju?** PHP preveri javno potrdilo PEM z lokalno CA in izračuna odtis SHA-256. V eni transakciji nastaneta vrstici v `users` in `certificates`. Če je odtis že zaseden, se razveljavi tudi vstavljanje uporabnika. Ker shema zahteva geslo, ustvarimo zgoščeno vrednost naključnega gesla in geslo zavržemo.
+**Kaj shranimo ob dodajanju?** PHP preveri javno potrdilo PEM z lokalno CA in izračuna odtis SHA-256. V eni transakciji nastaneta vrstici v `users` in `certificates`. Če je odtis že zaseden, se razveljavi tudi vstavljanje uporabnika. Administrator pri dodajanju dvakrat vnese začetno geslo prodajalca. V `users.password_hash` shranimo rezultat `password_hash()`. Urejanje podatkov prodajalca gesla ne spremeni.
 
 **Kako se razlikujeta deaktivacija in preklic?** Deaktivacija spremeni `users.active` in jo lahko razveljavimo. Zamenjava potrdila označi staro vrstico z `revoked_at` in doda nov odtis. Staro potrdilo tudi po ponovni aktivaciji ne velja več. Če vpis novega odtisa spodleti, transakcija ohrani stare podatke in veljavnost prejšnjega potrdila.
 

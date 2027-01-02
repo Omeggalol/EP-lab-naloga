@@ -87,6 +87,7 @@ try {
         'staff' => ['GET', 'HEAD', 'POST'],
         'seller' => ['GET', 'HEAD'],
         'seller/profile' => ['GET', 'HEAD', 'POST'],
+        'seller/profile/password' => ['GET', 'HEAD', 'POST'],
         'seller/orders' => ['GET', 'HEAD'],
         'seller/orders/status' => ['POST'],
         'seller/customers' => ['GET', 'HEAD'],
@@ -99,6 +100,7 @@ try {
         'seller/coffees/status' => ['POST'],
         'admin' => ['GET', 'HEAD'],
         'admin/profile' => ['GET', 'HEAD', 'POST'],
+        'admin/profile/password' => ['GET', 'HEAD', 'POST'],
         'admin/sellers/add' => ['GET', 'HEAD', 'POST'],
         'admin/sellers/edit' => ['GET', 'HEAD', 'POST'],
         'admin/sellers/status' => ['POST']
@@ -149,18 +151,8 @@ try {
         if ($method !== 'POST') {
             ViewHelper::redirect(LOGIN_URL);
         }
-        $token = filter_input(INPUT_POST, 'csrf_token');
-        if (!is_string($token) || !isset($_SESSION['login_token']) || !hash_equals($_SESSION['login_token'], $token)) {
-            if ($certificateLogin) {
-                ViewHelper::redirect($publicOrigin . LOGIN_URL);
-            }
-            ViewHelper::error(403, 'Obrazec je potekel. Znova odpri prijavo.');
-            return;
-        }
         if (!$certificateLogin) {
-            // 307 ohrani metodo POST in žeton obrazca ob prehodu na druga vrata HTTPS.
-            $certificateOrigin = getenv('ZRNO_CERT_ORIGIN') ?: 'https://zrno.local:8443';
-            header('Location: ' . $certificateOrigin . STAFF_URL, true, 307);
+            ViewHelper::error(403, 'Prijava osebja zahteva osebno potrdilo.');
             return;
         }
         StaffController::login($publicOrigin);
@@ -173,6 +165,8 @@ try {
                 ViewHelper::redirect(LOGIN_URL);
             }
             ViewHelper::error(403, 'Za dostop potrebuješ prijavo z ustreznim osebnim potrdilom.');
+        } elseif ($path === $role . '/profile/password') {
+            StaffController::password($staff, $method);
         } elseif ($role === 'seller') {
             SellerController::handle($path, $method, $staff);
         } else {

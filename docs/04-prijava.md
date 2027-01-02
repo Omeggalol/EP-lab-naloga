@@ -18,7 +18,7 @@ Račun je namenjen lokalnemu preizkušanju. Če uporabljata ločeni lokalni bazi
 
 1. Za preizkus odpri zasebno okno. Če testnega računa še nimaš, ga ustvari na [registraciji](https://localhost/netbeans/EP-lab-naloga/web/public/index.php/register) z izmišljenimi podatki. Če brskalnik ne zaupa lokalnemu potrdilu, z osebo B preveri nastavitve HTTPS.
 2. Na potrditvi klikni **Prijavi se**. Do [prijavnega obrazca](https://localhost/netbeans/EP-lab-naloga/web/public/index.php/login) prideš tudi prek povezave **Prijava** na vrhu kataloga.
-3. Vpiši e-poštni naslov testne stranke in napačno geslo. Obrazec znova prikaže e-poštni naslov in prazno polje za geslo. Pri neznanem naslovu, napačnem geslu, deaktiviranem računu in računu osebja dobiš isto sporočilo.
+3. Vpiši e-poštni naslov testne stranke in napačno geslo. Obrazec znova prikaže e-poštni naslov in prazno polje za geslo. Pri neznanem naslovu, napačnem geslu ali deaktiviranem računu dobiš isto sporočilo. Pri pravilnih podatkih osebja sledi še [preverjanje potrdila](15-potrdila.md).
 4. Vpiši pravilno geslo. V katalogu se namesto povezav **Prijava** in **Registracija** prikaže pozdrav s tvojim imenom. Odpri podrobnosti kave in osveži stran. Pozdrav ostane.
 5. Za primerjavo v navadnem oknu brez obstoječe prijave odpri [katalog prek HTTPS](https://localhost/netbeans/EP-lab-naloga/web/public/). Tam si še vedno obiskovalec. Prek HTTP je katalog vedno anonimen, ker je sejni piškotek omejen na HTTPS.
 

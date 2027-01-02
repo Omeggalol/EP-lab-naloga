@@ -30,6 +30,7 @@ require __DIR__ . '/../shop/header.php';
             <?php require __DIR__ . '/coffee-fields.php'; ?>
         <?php else: ?>
             <?php require __DIR__ . '/../personal-fields.php'; ?>
+            <a href="<?= escape(SELLER_URL) ?>/profile/password">Spremeni geslo</a>
         <?php endif; ?>
         <div class="profile-actions">
             <button type="submit"><?= $id ? 'Shrani spremembe' : escape($title) ?></button>

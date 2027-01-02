@@ -28,13 +28,12 @@ class CustomerController {
 
     public static function loginForm($email = '', $error = '') {
         $_SESSION['login_token'] ??= bin2hex(random_bytes(32));
-        $staffError = $_SESSION['staff_login_error'] ?? '';
-        unset($_SESSION['staff_login_error']);
+        $error = $error ?: ($_SESSION['staff_login_error'] ?? '');
+        unset($_SESSION['staff_login_error'], $_SESSION['pending_staff']);
         echo ViewHelper::render('view/shop/login.php', [
             'token' => $_SESSION['login_token'],
             'email' => $email,
-            'error' => $error,
-            'staffError' => $staffError
+            'error' => $error
         ]);
     }
 
@@ -54,16 +53,20 @@ class CustomerController {
         $email = trim($data['email'] ?? '');
         $password = $data['password'] ?? '';
 
+        unset($_SESSION['pending_staff']);
         if (self::authenticate($email, $password)) {
             $_SESSION['session_changed'] = true;
             ViewHelper::redirect(BASE_URL);
         }
 
+        if (StaffController::begin($email, $password)) {
+            return;
+        }
         http_response_code(422);
         self::loginForm($email, 'E-poštni naslov ali geslo ni pravilno.');
     }
 
-    private static function matchesPassword($password, $hash) {
+    public static function matchesPassword($password, $hash) {
         return is_string($password) && $password !== '' && strlen($password) <= 72
             && !str_contains($password, "\0") && password_verify($password, $hash);
     }
@@ -329,7 +332,7 @@ class CustomerController {
         return self::checkProfileValues($data) + self::checkNewPassword($data);
     }
 
-    private static function checkNewPassword(array $data) {
+    public static function checkNewPassword(array $data) {
         $errors = [];
         $password = $data['password'];
         if (strlen($password) > 72) {

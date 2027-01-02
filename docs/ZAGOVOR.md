@@ -16,7 +16,7 @@
 | Korak | Kaj odpreš | Kaj razložiš |
 |---|---|---|
 | 1. Obrazec | [add-to-cart.php](../web/view/shop/add-to-cart.php) | Obrazec pošlje POST z dejanjem, ID-jem kave in žetonom. |
-| 2. Usmerjanje | [index.php · 219](../web/public/index.php#L219) | Pot `cart` in metoda POST izbereta `CartController::change`. GET odpre pregled. |
+| 2. Usmerjanje | [index.php · 213](../web/public/index.php#L213) | Pot `cart` in metoda POST izbereta `CartController::change`. GET odpre pregled. |
 | 3. Krmilnik | [CartController.php · 18](../web/controller/shop/CartController.php#L18) | Preveri žeton in podatke, iz prijavljene stranke dobi ID in izbere dejanje. |
 | 4. Model | [CartDB.php · 38](../web/model/CartDB.php#L38) | SQL vstavi postavko ali poveča količino. Tu pokaži `ON DUPLICATE KEY UPDATE`. |
 | 5. Odgovor | [ViewHelper.php · 22](../web/ViewHelper.php#L22) | Po uspehu preusmeritev 303 sproži GET. Osvežitev strani zato ne ponovi dodajanja. |
@@ -66,21 +66,21 @@ Kot prijavljena stranka oddaj oceno 5, nato jo spremeni v 3. Število glasov ost
 
 ### Registracija in CAPTCHA · V1
 
-1. Odpri [registracijo](https://zrno.local/index.php/register). [CustomerController.php · 242](../web/controller/shop/CustomerController.php#L242) pripravi žeton, pošte in sliko za [register.php](../web/view/shop/register.php).
+1. Odpri [registracijo](https://zrno.local/index.php/register). [CustomerController.php · 245](../web/controller/shop/CustomerController.php#L245) pripravi žeton, pošte in sliko za [register.php](../web/view/shop/register.php).
 2. Vnesi napačno kodo. [Captcha.php · 5](../web/service/Captcha.php#L5) ustvari pet številk, sliko PNG in ID izziva. Odgovor v seji velja deset minut. `verify()` porabi tudi napačen poskus. [captcha.js](../web/public/assets/js/captcha.js) osveži sliko brez izgube vpisanih gesel.
-3. [CustomerController.php · 259](../web/controller/shop/CustomerController.php#L259) preveri žeton, vrednosti in CAPTCHA. [PersonalData.php · 6](../web/service/PersonalData.php#L6) preverja ime, priimek in e-pošto. [CustomerController.php · 312](../web/controller/shop/CustomerController.php#L312) preveri naslov in obstoj pošte. Seznam možnosti v brskalniku je mogoče obiti, zato preverjamo tudi na strežniku.
+3. [CustomerController.php · 262](../web/controller/shop/CustomerController.php#L262) preveri žeton, vrednosti in CAPTCHA. [PersonalData.php · 6](../web/service/PersonalData.php#L6) preverja ime, priimek in e-pošto. [CustomerController.php · 315](../web/controller/shop/CustomerController.php#L315) preveri naslov in obstoj pošte. Seznam možnosti v brskalniku je mogoče obiti, zato preverjamo tudi na strežniku.
 4. [CustomerDB.php · 99](../web/model/CustomerDB.php#L99) v eni transakciji ustvari račun in naslov. Če vpis naslova odpove, se razveljavi tudi račun. Enolična e-pošta prepreči dve registraciji z istim naslovom.
 
 ### Prijava, seja in odjava
 
-Odpri [prijavo](https://zrno.local/index.php/login). [CustomerController.php · 41](../web/controller/shop/CustomerController.php#L41) preveri obrazec, `authenticate()` pokliče [CustomerDB.php · 8](../web/model/CustomerDB.php#L8) za aktivno stranko. `password_verify()` primerja geslo s shranjenim izvlečkom. Po uspehu PHP zamenja ID seje in v `$_SESSION` shrani `customer_id`.
+Odpri [prijavo](https://zrno.local/index.php/login). [CustomerController.php · 40](../web/controller/shop/CustomerController.php#L40) preveri obrazec, `authenticate()` pokliče [CustomerDB.php · 8](../web/model/CustomerDB.php#L8) za aktivno stranko. `password_verify()` primerja geslo s shranjenim izvlečkom. Po uspehu PHP zamenja ID seje in v `$_SESSION` shrani `customer_id`.
 
-**Kako naslednja stran ve, kdo sem?** [CustomerController.php · 14](../web/controller/shop/CustomerController.php#L14) nastavi sejni piškotek `ZRNOSESSID`. Brskalnik ga priloži naslednji zahtevi. [CustomerController.php · 89](../web/controller/shop/CustomerController.php#L89) ponovno preveri, ali je račun aktiven. [CustomerController.php · 110](../web/controller/shop/CustomerController.php#L110) ob odjavi preveri žeton in konča sejo. [session.js](../web/public/assets/js/session.js) obvesti druge zavihke. Košarica ostane v MySQL.
+**Kako naslednja stran ve, kdo sem?** [CustomerController.php · 14](../web/controller/shop/CustomerController.php#L14) nastavi sejni piškotek `ZRNOSESSID`. Brskalnik ga priloži naslednji zahtevi. [CustomerController.php · 92](../web/controller/shop/CustomerController.php#L92) ponovno preveri, ali je račun aktiven. [CustomerController.php · 113](../web/controller/shop/CustomerController.php#L113) ob odjavi preveri žeton in konča sejo. [session.js](../web/public/assets/js/session.js) obvesti druge zavihke. Košarica ostane v MySQL.
 
 ### Profil in menjava gesla
 
-- **Profil.** Spremeni pošto in ponovno odpri profil. [CustomerController.php · 144](../web/controller/shop/CustomerController.php#L144) pripravi obrazec in v `edit()` preveri podatke. [CustomerDB.php · 66](../web/model/CustomerDB.php#L66) posodobi račun in naslov izbrane stranke. ID določi seja.
-- **Geslo.** [CustomerController.php · 218](../web/controller/shop/CustomerController.php#L218) preveri trenutno geslo, ujemanje novih vnosov in razliko od starega. [CustomerDB.php · 28](../web/model/CustomerDB.php#L28) zapiše rezultat `password_hash()` le, če se stari izvleček medtem ni spremenil. Po uspehu se ID seje zamenja. Starega gesla ni mogoče prikazati iz izvlečka.
+- **Profil.** Spremeni pošto in ponovno odpri profil. [CustomerController.php · 147](../web/controller/shop/CustomerController.php#L147) pripravi obrazec in v `edit()` preveri podatke. [CustomerDB.php · 66](../web/model/CustomerDB.php#L66) posodobi račun in naslov izbrane stranke. ID določi seja.
+- **Geslo.** [CustomerController.php · 221](../web/controller/shop/CustomerController.php#L221) preveri trenutno geslo, ujemanje novih vnosov in razliko od starega. [CustomerDB.php · 28](../web/model/CustomerDB.php#L28) zapiše rezultat `password_hash()` le, če se stari izvleček medtem ni spremenil. Po uspehu se ID seje zamenja. Starega gesla ni mogoče prikazati iz izvlečka.
 
 <a id="nakup"></a>
 ## 5. Kako iz košarice nastane naročilo?
@@ -109,12 +109,12 @@ Odpri [Moja naročila](https://zrno.local/index.php/orders). [OrderController.ph
 <a id="osebje"></a>
 ## 6. Kaj delata administrator in prodajalec?
 
-### Kako certifikat določi uporabnika?
+### Kaj preverimo pred dostopom do administracije in prodaje?
 
-1. Na [prijavi](https://zrno.local/index.php/login) izberi **Prijava s potrdilom**. [index.php · 148](../web/public/index.php#L148) preveri žeton in s 307 ohrani POST pri prehodu na vrata 8443.
-2. [Apache](../infra/apache/default-ssl.conf) na 443 streže trgovino, na 8443 pa med vzpostavljanjem povezave TLS zaprosi za osebno potrdilo. `SSLVerifyClient optional` dopušča tudi povezavo brez potrdila. Prijava v PHP uspe samo s preverjenim potrdilom.
-3. [StaffController.php · 9](../web/controller/staff/StaffController.php#L9) preveri `SSL_CLIENT_VERIFY`, iz javnega potrdila izračuna prstni odtis SHA-256 in ga preda [CertificateDB.php · 7](../web/model/CertificateDB.php#L7). Poizvedba zahteva aktivno osebje in potrdilo brez preklica. Samo ime na potrdilu ne določa pravic.
-4. PHP zamenja ID seje in vrne uporabnika na 443. [StaffController.php · 35](../web/controller/staff/StaffController.php#L35) preverja veljavnost, aktivnost, vlogo in preklic. [index.php · 169](../web/public/index.php#L169) omeji dostop glede na vlogo. Odjava uporabi skupno spletno pot.
+1. Na [prijavi](https://zrno.local/index.php/login) vsi vnesejo e-pošto in geslo. [CustomerController.php · 40](../web/controller/shop/CustomerController.php#L40) najprej preveri stranko. [StaffController.php · 9](../web/controller/staff/StaffController.php#L9) preveri geslo osebja in v sejo shrani začasne podatke. Dostop do osebja je še zaprt.
+2. [Potrditveni obrazec](../web/view/staff/confirm.php) pošlje na vrata 8443 samo enkratni žeton z veljavnostjo dveh minut. [Apache](../infra/apache/default-ssl.conf) na 443 streže trgovino, na 8443 pa med vzpostavljanjem povezave TLS zaprosi za osebno potrdilo. `SSLVerifyClient optional` dopušča tudi povezavo brez potrdila.
+3. [StaffController.php · 34](../web/controller/staff/StaffController.php#L34) porabi žeton, zahteva `SSL_CLIENT_VERIFY = SUCCESS` in izračuna odtis SHA-256. [CertificateDB.php · 16](../web/model/CertificateDB.php#L16) poišče aktivni račun brez preklica. ID, vloga in različica gesla se morajo ujemati s prvim korakom. **Geslo prodajalca in potrdilo administratorja skupaj ne omogočata prijave.**
+4. PHP zamenja ID seje in vrne uporabnika na 443. [StaffController.php · 68](../web/controller/staff/StaffController.php#L68) preverja veljavnost potrdila, aktivnost, vlogo, preklic in spremembo gesla. [index.php · 161](../web/public/index.php#L161) omeji dostop glede na vlogo. Odjava uporabi skupno spletno pot.
 
 **Katero datoteko pokažem?** CA je izdajatelj, strežniško potrdilo potrjuje identiteto strežnika. Osebni PFX s ključem uvoziš v brskalnik. V obrazec za prodajalca naložiš njegov javni CRT. Geslo za uvoz PFX je ločeno od gesla uporabniškega računa. Pri menjavi vloge se odjavi in v Firefoxu izberi potrdilo za enkratno uporabo.
 
@@ -122,8 +122,9 @@ Odpri [Moja naročila](https://zrno.local/index.php/orders). [OrderController.ph
 
 | Prikaz | Izvedba |
 |---|---|
-| Administrator in njegov profil | [create-admin.php](../database/create-admin.php) ustvari začetni račun. Indeks `one_admin` v shemi dovoli največ enega administratorja. [AdminController.php · 53](../web/controller/staff/AdminController.php#L53) in [AdminDB.php · 31](../web/model/AdminDB.php#L31) urejata ime, priimek ter e-pošto. |
-| Prodajalci | [AdminController.php · 95](../web/controller/staff/AdminController.php#L95) preveri javno potrdilo. [AdminDB.php · 40](../web/model/AdminDB.php#L40) shrani prodajalca, ob menjavi potrdila označi staro kot preklicano in zapiše novega. `setActive()` omogoči ali onemogoči dostop. |
+| Administrator in njegov profil | [create-admin.php](../database/create-admin.php) ustvari račun in izpiše začetno geslo. [Skripta za stare testne račune](../database/set-staff-password.php) lahko zamenja pozabljeno geslo. Indeks `one_admin` v shemi dovoli največ enega administratorja. [AdminController.php · 53](../web/controller/staff/AdminController.php#L53) in [AdminDB.php · 31](../web/model/AdminDB.php#L31) urejata ime, priimek ter e-pošto. |
+| Lastno geslo osebja | **Profil → Spremeni geslo** odpre [obrazec](../web/view/shop/password.php). [StaffController.php · 88](../web/controller/staff/StaffController.php#L88) preveri CSRF, trenutno geslo in dva vnosa novega gesla. [AdminDB.php · 39](../web/model/AdminDB.php#L39) shrani novo zgoščeno geslo. Druge seje izgubijo dostop ob naslednji zahtevi. |
+| Prodajalci | [AdminController.php · 103](../web/controller/staff/AdminController.php#L103) preveri javno potrdilo. [AdminDB.php · 50](../web/model/AdminDB.php#L50) pri dodajanju shrani tudi zgoščeno začetno geslo, ob menjavi potrdila označi staro kot preklicano in zapiše novega. `setActive()` omogoči ali onemogoči dostop. |
 | Profil prodajalca in stranke | [SellerController.php · 133](../web/controller/staff/SellerController.php#L133) posodobi lastni profil. `saveCustomer()` pri novi stranki zahteva geslo ter uporabi preverjanje in model registracije. [SellerDB.php · 27](../web/model/SellerDB.php#L27) spremeni aktivnost stranke. |
 | Artikli | [SellerController.php · 165](../web/controller/staff/SellerController.php#L165) preveri podatke iz [coffee-fields.php](../web/view/staff/coffee-fields.php). [SellerDB.php · 57](../web/model/SellerDB.php#L57) shrani novo ali obstoječo kavo. `setCoffeeActive()` spremeni vidnost. Mehki izbris ohrani povezave s preteklimi nakupi. |
 | Več slik, zamenjava in brisanje · UI2 | [CoffeeImages.php · 8](../web/service/CoffeeImages.php#L8) preveri prenos, velikost do 2 MiB, vsebino in tip JPG, PNG ali WebP. Datoteka dobi naključno ime v `web/public/uploads`. [SellerDB.php · 102](../web/model/SellerDB.php#L102) shrani pot in položaj ali zamenja izbrano sliko. [coffee-images.js](../web/public/assets/js/coffee-images.js) omogoča označitev in preklic izbrisa pred shranjevanjem. Strežnik preveri, ali slika pripada kavi, nato odstrani zapis. Po potrditvi transakcije počisti le naložene datoteke iz mape uploads. |
@@ -171,11 +172,11 @@ Vse spodnje poti se začnejo z `/api/`. [Celotni primeri zahtev in odgovorov](AP
 | Kaj če nekdo v ime napiše HTML? | [header.php · 3](../web/view/shop/header.php#L3) v `escape()` uporabi `htmlspecialchars`. Pri izpisu v HTML se posebni znaki prikažejo kot besedilo. Pokaži uporabo v [detail.php](../web/view/shop/detail.php). |
 | Zakaj žeton poleg piškotka? | Brskalnik piškotek priloži sam. [CartController.php · 18](../web/controller/shop/CartController.php#L18) zahteva še vrednost iz obrazca, ki se mora ujemati z žetonom v seji. Primerjavo opravi `hash_equals`. |
 | Kaj ščiti sejo? | [CustomerController.php · 14](../web/controller/shop/CustomerController.php#L14) nastavi Secure, HttpOnly in SameSite=Lax. Po prijavi zamenja ID seje. Preverjanje uporabnika in vloge se izvaja na strežniku. |
-| Zakaj skrit gumb ni dovolj? | Pot je mogoče zahtevati neposredno. [index.php · 169](../web/public/index.php#L169) preveri vlogo, [OrderDB.php · 26](../web/model/OrderDB.php#L26) pa pri stranki še lastništvo konkretnega naročila. |
+| Zakaj skrit gumb ni dovolj? | Pot je mogoče zahtevati neposredno. [index.php · 161](../web/public/index.php#L161) preveri vlogo, [OrderDB.php · 26](../web/model/OrderDB.php#L26) pa pri stranki še lastništvo konkretnega naročila. |
 
 **Uporabne kode HTTP.** 401 pomeni manjkajočo prijavo, 403 zavrnjen dostop ali napačen žeton, 404 manjkajoč ali tuj zapis, 405 nedovoljeno metodo, 409 spor s trenutnim stanjem, 422 neveljaven vnos. [Podrobnejši zapiski](POMEMBNO-varnost.md).
 
-**Pošteno povej omejitve.** Navodila pri administratorju in prodajalcu omenjajo spremembo lastnega gesla. V pregledanih obrazcih osebja je urejanje imena, priimka in e-pošte. Lastne menjave gesla osebja nisem našel. Prijava s potrdilom in menjava gesla stranke sta ločeni funkciji. Registracija ima CAPTCHA, potrditvena e-pošta V2 ni izvedena. Preklic v tabeli `certificates` je preverjanje aplikacije, ločeno od seznama preklicanih potrdil CA.
+**Pošteno povej omejitve.** Registracija ima CAPTCHA, potrditvena e-pošta V2 ni izvedena. Preklic v tabeli `certificates` je preverjanje aplikacije, ločeno od seznama preklicanih potrdil CA.
 
 <a id="vaja"></a>
 ## 9. Poskusni zagovor v paru
@@ -190,7 +191,7 @@ Vse spodnje poti se začnejo z `/api/`. [Celotni primeri zahtev in odgovorov](AP
 
 **Drugi krog, vprašanja brez gledanja odgovorov.** Pri vsakem poišči datoteko, razloži odločitev in napovej posledico spremembe.
 
-1. Kje se GET in POST za isto pot ločita? Zakaj po uspešnem POST uporabimo 303, pri prijavi s potrdilom pa 307?
+1. Kje se GET in POST za isto pot ločita? Kaj naredi 303 po shranjevanju? Zakaj na vrata 8443 pošljemo samo enkratni žeton?
 2. Kateri dve povezavi vodita v šifrant pošt? Kaj se zgodi ob selitvi in kaj ob preimenovanju pošte?
 3. Zakaj tri slike iste kave ne potrojijo števila ocen?
 4. Kdo določi kupca in ceno? Kaj bi šlo narobe, če bi zaupali vrednostma iz obrazca?

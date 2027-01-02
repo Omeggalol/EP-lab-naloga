@@ -3,6 +3,12 @@
 > [!IMPORTANT]
 > **Navodila zahtevajo HTTPS za prijavljeno stranko in registracijo, preverjanje vnosov, zaščito pred vrivanjem kode SQL in XSS ter ustrezno hrambo gesel.** Žetonov CSRF izrecno ne omenjajo. V Zrnu jih uporabljamo kot dodatno zaščito obrazcev.
 
+## Zakaj prodajalec potrebuje geslo in potrdilo?
+
+[Prvi korak](../web/controller/staff/StaffController.php) na vratih 443 preveri geslo. Do potrditve ima uporabnik dve minuti in še nima dostopa do vmesnika osebja. [Obrazec](../web/view/staff/confirm.php) pošlje na 8443 samo enkratni žeton. Apache preveri potrdilo, PHP pa zahteva, da njegov odtis pripada istemu aktivnemu računu. Če vpišem geslo prodajalca in izberem potrdilo administratorja, prijava spodleti.
+
+[Menjava gesla](15-potrdila.md) zahteva trenutno geslo in žeton CSRF. Seja hrani odtis zgoščenega gesla, zato po menjavi druge seje izgubijo dostop ob naslednji zahtevi. Geslo za uvoz PFX je ločeno od gesla računa.
+
 ## Kratek odgovor na zagovoru
 
 **Zakaj potrebujemo žeton CSRF, če je stranka že prijavljena?**

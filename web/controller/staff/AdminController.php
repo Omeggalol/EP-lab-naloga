@@ -62,6 +62,14 @@ class AdminController {
             }
             $errors = PersonalData::checkValues($values);
             $fingerprint = null;
+            $password = null;
+            if (!$profile && !$seller) {
+                $password = filter_input(INPUT_POST, 'password') ?? '';
+                $errors += CustomerController::checkNewPassword([
+                    'password' => $password,
+                    'password_confirmation' => filter_input(INPUT_POST, 'password_confirmation') ?? ''
+                ]);
+            }
             if (!$profile) {
                 $fingerprint = self::readCertificate($seller === null, $errors);
             }
@@ -71,7 +79,7 @@ class AdminController {
                         AdminDB::updateProfile($admin['id'], 'admin', $values);
                         $_SESSION['saved'] = 'Profil administratorja je posodobljen.';
                     } else {
-                        AdminDB::saveSeller($seller['id'] ?? null, $values, $fingerprint);
+                        AdminDB::saveSeller($seller['id'] ?? null, $values, $fingerprint, $password);
                         $_SESSION['saved'] = $seller ? 'Spremembe so shranjene.' : 'Prodajalec je dodan.';
                     }
                     ViewHelper::redirect(ADMIN_URL);

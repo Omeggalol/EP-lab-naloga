@@ -1,6 +1,6 @@
 # Prodajalec
 
-Na [strani za prijavo](https://zrno.local/index.php/login) pod obrazcem za stranke izberi **Prijava s potrdilom**. Za lokalni preizkus uporabi potrdilo **Uporabnik1**, ki ga je [administrator povezal s prodajalcem](16-administracija.md). Firefox lahko ohrani že izbrano potrdilo do konca seje. Za sočasno delo z obema vlogama uporabi dva ločena profila brskalnika.
+Na [strani za prijavo](https://zrno.local/index.php/login) vnesi e-pošto in geslo prodajalca ter izberi njegovo osebno potrdilo. Geslo lahko spremeniš v **Profil → Spremeni geslo**. Za lokalni preizkus uporabi potrdilo **Uporabnik1**, ki ga je [administrator povezal s prodajalcem](16-administracija.md). Firefox lahko ohrani že izbrano potrdilo do konca seje. Za sočasno delo z obema vlogama uporabi dva ločena profila brskalnika.
 
 ## Preizkus od stranke do naročila
 
